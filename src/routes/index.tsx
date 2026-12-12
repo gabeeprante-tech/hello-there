@@ -15,7 +15,6 @@ import {
   Eye,
   Filter,
   Layers3,
-  LockKeyhole,
   Search,
   ShieldCheck,
   TrendingUp,
