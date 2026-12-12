@@ -14,7 +14,167 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      niches: {
+        Row: {
+          id: string
+          name: string
+          slug: string
+          sort: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          slug: string
+          sort?: number | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          slug?: string
+          sort?: number | null
+        }
+        Relationships: []
+      }
+      offers: {
+        Row: {
+          active_ads: number | null
+          ad_library_url: string | null
+          advertiser: string
+          checkout_platform: string | null
+          checkout_raw: string | null
+          checkout_url: string | null
+          created_at: string | null
+          days_seen: number | null
+          days_total: number | null
+          earliest_start: string | null
+          example_ad_url: string | null
+          face_dependent: string | null
+          funnel: string | null
+          hook: string | null
+          id: string
+          is_public_sample: boolean
+          landing_url: string | null
+          months_running: number | null
+          niche: string
+          page_id: string | null
+          price: string | null
+          price_status: string
+          product: string | null
+          rank: number
+          run_id: string
+          score: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          active_ads?: number | null
+          ad_library_url?: string | null
+          advertiser: string
+          checkout_platform?: string | null
+          checkout_raw?: string | null
+          checkout_url?: string | null
+          created_at?: string | null
+          days_seen?: number | null
+          days_total?: number | null
+          earliest_start?: string | null
+          example_ad_url?: string | null
+          face_dependent?: string | null
+          funnel?: string | null
+          hook?: string | null
+          id?: string
+          is_public_sample?: boolean
+          landing_url?: string | null
+          months_running?: number | null
+          niche: string
+          page_id?: string | null
+          price?: string | null
+          price_status: string
+          product?: string | null
+          rank: number
+          run_id: string
+          score?: number | null
+        }
+        Update: {
+          active_ads?: number | null
+          ad_library_url?: string | null
+          advertiser?: string
+          checkout_platform?: string | null
+          checkout_raw?: string | null
+          checkout_url?: string | null
+          created_at?: string | null
+          days_seen?: number | null
+          days_total?: number | null
+          earliest_start?: string | null
+          example_ad_url?: string | null
+          face_dependent?: string | null
+          funnel?: string | null
+          hook?: string | null
+          id?: string
+          is_public_sample?: boolean
+          landing_url?: string | null
+          months_running?: number | null
+          niche?: string
+          page_id?: string | null
+          price?: string | null
+          price_status?: string
+          product?: string | null
+          rank?: number
+          run_id?: string
+          score?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runs: {
+        Row: {
+          advertisers_analyzed: number | null
+          created_at: string | null
+          days_collected: number | null
+          id: string
+          niche_counts: Json | null
+          niches: string[]
+          notes: string | null
+          offers_count: number | null
+          run_date: string
+          total_active_ads: number | null
+          unique_ads: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          advertisers_analyzed?: number | null
+          created_at?: string | null
+          days_collected?: number | null
+          id?: string
+          niche_counts?: Json | null
+          niches: string[]
+          notes?: string | null
+          offers_count?: number | null
+          run_date: string
+          total_active_ads?: number | null
+          unique_ads?: number | null
+        }
+        Update: {
+          advertisers_analyzed?: number | null
+          created_at?: string | null
+          days_collected?: number | null
+          id?: string
+          niche_counts?: Json | null
+          niches?: string[]
+          notes?: string | null
+          offers_count?: number | null
+          run_date?: string
+          total_active_ads?: number | null
+          unique_ads?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
