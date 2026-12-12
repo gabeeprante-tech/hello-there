@@ -189,6 +189,24 @@
     box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0);
   }
 }
+@keyframes settle {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
 @layer base {
   * {
@@ -199,6 +217,7 @@
     background-color: var(--bg);
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -303,8 +322,13 @@
   }
 
   /* ---------- composer ---------- */
+  .composer-stage {
+    position: relative;
+    z-index: 1;
+  }
   .composer {
     position: relative;
+    z-index: 1;
     border-radius: var(--r-composer);
     border: 1px solid var(--line-strong);
     background: color-mix(in srgb, var(--surface-1) 80%, transparent);
@@ -393,6 +417,20 @@
   .live-dot {
     animation: live-dot 2s ease-out infinite;
   }
+
+  .dock-panel {
+    transform: translateY(calc(100% + 32px));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 250ms ease;
+  }
+  .dock-panel[data-show="true"] {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* ---------- type scale ---------- */
@@ -477,6 +515,13 @@
   animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: var(--d, 0ms);
 }
+@utility animate-settle {
+  animation: settle 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility animate-rise-in {
+  animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
 @utility reveal-off {
   opacity: 0;
   transform: translateY(16px);
@@ -485,6 +530,13 @@
   transition:
     opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1),
     transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* 88px display wraps this headline onto 3 lines inside 1120px. 64px keeps two lines. */
+@media (min-width: 1100px) {
+  .type-display {
+    font-size: 64px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

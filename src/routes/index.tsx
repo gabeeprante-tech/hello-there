@@ -1,23 +1,41 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { LandingPage } from "@/components/landing/landing-page";
+import { BRAND_DESCRIPTION, BRAND_NAME } from "@/config/brand";
+import type { LandingData } from "@/lib/landing.server";
+import { landingQuery } from "@/lib/queries";
+
+type LandingSearch = { nicho?: string; rec?: "1" };
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  validateSearch: (search: Record<string, unknown>): LandingSearch => {
+    const result: LandingSearch = {};
+    const nicho = search["nicho"];
+    const rec = search["rec"];
+    if (typeof nicho === "string" && nicho.trim()) result.nicho = nicho.trim().slice(0, 80);
+    if (rec === "1" || rec === 1) result.rec = "1";
+    return result;
+  },
+  loader: async ({ context }): Promise<LandingData> => {
+    try {
+      return await context.queryClient.ensureQueryData(landingQuery);
+    } catch (error) {
+      console.error(error);
+      return { run: null, samples: [] };
+    }
+  },
+  head: () => ({
+    meta: [
+      { title: `${BRAND_NAME} — ofertas escaladas por nicho` },
+      { name: "description", content: BRAND_DESCRIPTION },
+      { name: "theme-color", content: "#0A0A0B" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+function Home() {
+  const data = Route.useLoaderData();
+  const search = Route.useSearch();
+  return <LandingPage data={data} nicho={search.nicho} record={search.rec === "1"} />;
 }
