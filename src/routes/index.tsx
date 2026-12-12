@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -17,7 +18,6 @@ import {
   LockKeyhole,
   Search,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -29,11 +29,11 @@ import {
   formatDateBR,
   formatInt,
   monthsLabel,
-  nicheCount,
   priceBadgeKind,
   priceDisplay,
   sortOffers,
   uniquePlatforms,
+  type OfferCardData,
   type OfferSort,
   type PriceKind,
 } from "@/lib/offers";
@@ -67,7 +67,7 @@ function Metric({
   );
 }
 
-function OfferCard({ offer }: { offer: (typeof visibleOffersExample)[number] }) {
+function OfferCard({ offer }: { offer: OfferCardData }) {
   const priceKind = priceBadgeKind(offer);
   return (
     <article className="group rounded-2xl border border-white/[0.08] bg-[#111114] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.15] hover:bg-[#141418]">
@@ -107,9 +107,6 @@ function OfferCard({ offer }: { offer: (typeof visibleOffersExample)[number] }) 
   );
 }
 
-// Keep the card's inferred shape aligned with the public sample query.
-const visibleOffersExample = [] as Awaited<ReturnType<typeof landingQuery.queryFn>>["samples"];
-
 function Index() {
   const { data, isLoading, isError } = useQuery(landingQuery);
   const [query, setQuery] = useState("");
@@ -135,7 +132,7 @@ function Index() {
   const hasFilters = query.trim() !== "" || selectedNiche !== "Todos" || platform !== "Todas" || price !== "all";
 
   return (
-    <main className="min-h-screen overflow-hidden bg-bg text-fg">
+    <main id="top" className="min-h-screen overflow-hidden bg-bg text-fg">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] overflow-hidden">
         <div className="absolute left-1/2 top-[-430px] h-[760px] w-[1100px] -translate-x-1/2 rounded-full bg-blue-500/[0.11] blur-[130px]" />
         <div className="absolute left-1/2 top-[80px] h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-indigo-400/[0.06] blur-[110px]" />
