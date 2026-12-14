@@ -1,107 +1,186 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
- * Real Meta Ads Library capture, 14 Dec 2026, country US, query "online course".
- * Three rows. Names, avatars and faces are softly blurred. The frame is fixed;
- * the sheet inside it scrolls.
+ * Real Meta Ads Library capture, 14 Dec 2026, US, "online course".
+ * The sheet is tiled and flies past. Numbers update in one place.
+ * Loop: 8s run, 1.5s hold, then reset.
  */
-const WINS = [
+const LOOP_MS = 9500;
+const RUN_MS = 8000;
+const SNAPS = [480, 1050, 1680, 2400, 3200, 4100, 5100, 6200];
+const ANALYSED_END = 12480;
+const TILES = 4;
+
+const numberFormat = new Intl.NumberFormat("pt-BR");
+
+const CHIPS = [
+  { name: "Saúde", n: "47", color: "#E8B15A" },
+  { name: "Beleza", n: "32", color: "#3DDC97" },
+  { name: "Finanças", n: "61", color: "#A78BFA" },
+  { name: "Casa", n: "28", color: "#F472B6" },
+  { name: "Curso", n: "54", color: "#22D3EE" },
+  { name: "Fitness", n: "39", color: "#F0C36A" },
+  { name: "Pets", n: "22", color: "#34D399" },
+  { name: "Auto", n: "41", color: "#FB7185" },
+] as const;
+
+const AGENTS = [
   {
-    id: "c0",
-    label: "Scaled · 47 ads",
+    id: "a1",
     color: "#E8B15A",
-    l: "2.78%",
-    t: "14.52%",
-    w: "30.93%",
-    h: "25.62%",
-    ml: "5.73%",
-    mt: "0.84%",
-    mw: "91.07%",
-    mh: "29.91%",
+    lead: "Agente 1 · Saúde",
+    x0: "6%",
+    y0: "22%",
+    x1: "18%",
+    y1: "58%",
+    x2: "62%",
+    y2: "40%",
+    x3: "34%",
+    y3: "70%",
   },
   {
-    id: "c1",
-    label: "Scaled · 32 ads",
+    id: "a2",
     color: "#3DDC97",
-    l: "34.54%",
-    t: "14.52%",
-    w: "30.93%",
-    h: "23.55%",
-    desk: true,
+    x0: "78%",
+    y0: "16%",
+    x1: "48%",
+    y1: "46%",
+    x2: "22%",
+    y2: "68%",
+    x3: "70%",
+    y3: "34%",
   },
   {
-    id: "c2",
-    label: "Scaled · 61 ads",
+    id: "a3",
     color: "#A78BFA",
-    l: "66.3%",
-    t: "14.52%",
-    w: "30.93%",
-    h: "26.97%",
-    desk: true,
+    x0: "40%",
+    y0: "12%",
+    x1: "72%",
+    y1: "62%",
+    x2: "14%",
+    y2: "38%",
+    x3: "56%",
+    y3: "74%",
   },
   {
-    id: "c3",
-    label: "Scaled · 28 ads",
+    id: "a4",
     color: "#F472B6",
-    l: "2.78%",
-    t: "42.57%",
-    w: "30.93%",
-    h: "23.91%",
-    ml: "5.73%",
-    mt: "33.58%",
-    mw: "91.07%",
-    mh: "27.92%",
+    lead: "Agente 4 · Finanças",
+    x0: "84%",
+    y0: "48%",
+    x1: "28%",
+    y1: "30%",
+    x2: "66%",
+    y2: "66%",
+    x3: "16%",
+    y3: "52%",
   },
   {
-    id: "c4",
-    label: "Scaled · 54 ads",
+    id: "a5",
     color: "#22D3EE",
-    l: "2.78%",
-    t: "70.79%",
-    w: "30.93%",
-    h: "27.96%",
-    ml: "5.73%",
-    mt: "66.53%",
-    mw: "91.07%",
-    mh: "32.64%",
+    x0: "24%",
+    y0: "78%",
+    x1: "80%",
+    y1: "28%",
+    x2: "42%",
+    y2: "54%",
+    x3: "12%",
+    y3: "24%",
+  },
+  {
+    id: "a6",
+    color: "#F0C36A",
+    x0: "58%",
+    y0: "20%",
+    x1: "10%",
+    y1: "64%",
+    x2: "76%",
+    y2: "72%",
+    x3: "36%",
+    y3: "36%",
+  },
+  {
+    id: "a7",
+    color: "#34D399",
+    lead: "Agente 7 · Beleza",
+    x0: "14%",
+    y0: "40%",
+    x1: "60%",
+    y1: "22%",
+    x2: "82%",
+    y2: "58%",
+    x3: "30%",
+    y3: "76%",
+  },
+  {
+    id: "a8",
+    color: "#FB7185",
+    x0: "70%",
+    y0: "74%",
+    x1: "20%",
+    y1: "18%",
+    x2: "50%",
+    y2: "48%",
+    x3: "86%",
+    y3: "30%",
+  },
+  {
+    id: "a9",
+    color: "#38BDF8",
+    x0: "32%",
+    y0: "28%",
+    x1: "88%",
+    y1: "60%",
+    x2: "18%",
+    y2: "72%",
+    x3: "54%",
+    y3: "16%",
+  },
+  {
+    id: "a10",
+    color: "#FBBF24",
+    x0: "90%",
+    y0: "36%",
+    x1: "40%",
+    y1: "70%",
+    x2: "12%",
+    y2: "28%",
+    x3: "74%",
+    y3: "52%",
   },
 ] as const;
 
-const DIMS = [
-  { l: "34.54%", t: "42.57%", w: "30.93%", h: "22.75%" },
-  { l: "66.3%", t: "42.57%", w: "30.93%", h: "27.15%" },
-  { l: "34.54%", t: "70.79%", w: "30.93%", h: "24.63%" },
-  { l: "66.3%", t: "70.79%", w: "30.93%", h: "23.37%" },
-] as const;
-
-const TOASTS = [
-  "1 oferta escalada encontrada",
-  "2 ofertas escaladas encontradas",
-  "3 ofertas escaladas encontradas",
-  "4 ofertas escaladas encontradas",
-  "5 ofertas escaladas encontradas",
-] as const;
-
-function CursorPin({ name, color }: { name: string; color: string }) {
+function Shot({ kind }: { kind: "desk" | "mobile" }) {
+  const webp = kind === "desk" ? "/demo/ads-library.webp" : "/demo/ads-library-mobile.webp";
+  const jpg = kind === "desk" ? "/demo/ads-library.jpg" : "/demo/ads-library-mobile.jpg";
+  const width = kind === "desk" ? 1440 : 489;
+  const height = kind === "desk" ? 2225 : 1906;
   return (
-    <div className="pin" style={{ color }}>
-      <span className="ripple" />
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M1.4 1.1 1.6 12.4 5.2 9.2 7.9 14.4 9.8 13.5 7.1 8.3 12 8 1.4 1.1Z"
-        />
-      </svg>
-      <span className="agent-tag">
-        <i />
-        {name}
-      </span>
-    </div>
+    <>
+      {Array.from({ length: TILES }, (_, index) => (
+        <picture key={`${kind}-${index}`} className={`shot shot-${kind}`}>
+          <source srcSet={webp} type="image/webp" />
+          <img
+            src={jpg}
+            alt={
+              index === 0 && kind === "desk"
+                ? "Biblioteca de Anúncios da Meta. Nomes e rostos estão ocultos."
+                : ""
+            }
+            width={width}
+            height={height}
+          />
+        </picture>
+      ))}
+    </>
   );
 }
 
-export function AdsLibraryDemo({ query }: { query: string }) {
+export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: string }) {
   const frameRef = useRef<HTMLElement>(null);
+  const analysedRef = useRef<HTMLElement>(null);
+  const winsRef = useRef<HTMLElement>(null);
+  const timeRef = useRef<HTMLElement>(null);
   const [armed, setArmed] = useState(false);
   const [live, setLive] = useState(false);
 
@@ -125,6 +204,54 @@ export function AdsLibraryDemo({ query }: { query: string }) {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!live) return;
+    const el = frameRef.current;
+    let raf = 0;
+    let last = 0;
+    let cycle = Number(el?.dataset["cycle"] ?? "0");
+    const origin = performance.now();
+
+    const step = (now: number) => {
+      const t = (now - origin) % LOOP_MS;
+      if (last > 0 && t < last) {
+        cycle += 1;
+        if (el) el.dataset["cycle"] = String(cycle);
+      }
+      last = t;
+      const runT = Math.min(t, RUN_MS);
+      const progress = runT / RUN_MS;
+      const analysed =
+        t >= RUN_MS ? ANALYSED_END : Math.round((1 - (1 - progress) ** 2.4) * ANALYSED_END);
+      const wins = SNAPS.reduce((count, snap) => (t >= snap ? count + 1 : count), 0);
+      const elapsed = t >= RUN_MS ? 4.2 : (runT / RUN_MS) * 4.2;
+      if (analysedRef.current) analysedRef.current.textContent = numberFormat.format(analysed);
+      if (winsRef.current) winsRef.current.textContent = String(wins);
+      if (timeRef.current) {
+        timeRef.current.textContent = elapsed.toLocaleString("pt-BR", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        });
+      }
+      if (el) {
+        el.dataset["found"] = String(wins);
+        let lock = "";
+        for (let index = SNAPS.length - 1; index >= 0; index -= 1) {
+          const snap = SNAPS[index] ?? 0;
+          if (t >= snap && t < snap + 260) {
+            lock = String(index);
+            break;
+          }
+        }
+        el.dataset["lock"] = lock;
+      }
+      raf = requestAnimationFrame(step);
+    };
+
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [live]);
+
   return (
     <figure
       ref={frameRef}
@@ -133,8 +260,8 @@ export function AdsLibraryDemo({ query }: { query: string }) {
       data-live={live ? "true" : "false"}
     >
       <figcaption className="sr-only">
-        Biblioteca de Anúncios da Meta, busca “{query}”. A página rola dentro da janela enquanto os
-        agentes marcam ofertas escaladas. Nomes e rostos estão ocultos.
+        Biblioteca de Anúncios da Meta, busca “{query}”. A leitura é automática e muito rápida.
+        Nomes e rostos estão ocultos.
       </figcaption>
       <div className="library-chrome">
         <span className="library-dots" aria-hidden="true">
@@ -144,71 +271,84 @@ export function AdsLibraryDemo({ query }: { query: string }) {
         </span>
         <span className="library-url">facebook.com/ads/library</span>
       </div>
-      <div className="library-toast" aria-hidden="true">
-        {TOASTS.map((line, index) => (
-          <span key={line} className={`toast-line t${index + 1}`}>
-            {line}
-          </span>
-        ))}
+      <div className="hud" aria-hidden="true">
+        <b ref={analysedRef}>12.480</b>
+        <span> anúncios analisados</span>
+        <span className="hud-sep"> · </span>
+        <b ref={winsRef}>8</b>
+        <span> escaladas</span>
+        <span className="hud-sep"> · </span>
+        <span>
+          em <b ref={timeRef}>4,2</b>s
+        </span>
       </div>
       <div className="library-stage">
         <div className="library-scroll">
-          <picture className="shot shot-desk">
-            <source srcSet="/demo/ads-library.webp" type="image/webp" />
-            <img
-              src="/demo/ads-library.jpg"
-              alt="Biblioteca de Anúncios da Meta com três fileiras de anúncios ativos. Nomes e rostos estão ocultos."
-              width={1440}
-              height={2225}
-            />
-          </picture>
-          <picture className="shot shot-mobile">
-            <source srcSet="/demo/ads-library-mobile.webp" type="image/webp" />
-            <img src="/demo/ads-library-mobile.jpg" alt="" width={489} height={1906} />
-          </picture>
-          {DIMS.map((dim) => (
-            <div
-              key={`${dim.t}-${dim.l}`}
-              className="dim desk-only"
-              style={{ "--l": dim.l, "--t": dim.t, "--w": dim.w, "--h": dim.h } as CSSProperties}
-            />
-          ))}
-          {WINS.map((win) => (
-            <div
-              key={win.id}
-              className={"desk" in win ? `win win-${win.id} desk-only` : `win win-${win.id}`}
-              style={
-                {
-                  "--c": win.color,
-                  "--l": win.l,
-                  "--t": win.t,
-                  "--w": win.w,
-                  "--h": win.h,
-                  "--ml": "ml" in win ? win.ml : win.l,
-                  "--mt": "mt" in win ? win.mt : win.t,
-                  "--mw": "mw" in win ? win.mw : win.w,
-                  "--mh": "mh" in win ? win.mh : win.h,
-                } as CSSProperties
-              }
-            >
-              <span className="ring" />
-              <span className="library-badge">{win.label}</span>
-            </div>
-          ))}
-          <div className="agent a1">
-            <CursorPin name="Agente 1 · Saúde" color="#E8B15A" />
+          <Shot kind="desk" />
+          <Shot kind="mobile" />
+          <div className="veil" />
+        </div>
+        <div className="streak" />
+        <div className="scanline" />
+        <span className="tick tick-a">analisado</span>
+        <span className="tick tick-b">analisado</span>
+        <span className="tick tick-c">analisado</span>
+        {CHIPS.map((chip, index) => (
+          <div
+            key={chip.name}
+            className={`lock lock-${index} slot-${index % 3}`}
+            style={{ color: chip.color }}
+          >
+            <span className="ring" />
+            <span className="library-badge">Scaled · {chip.n} ads</span>
           </div>
-          <div className="agent a2">
-            <CursorPin name="Agente 2 · Beleza" color="#3DDC97" />
+        ))}
+        {AGENTS.map((agent, index) => (
+          <div
+            key={agent.id}
+            className={`agent ${agent.id}${"lead" in agent ? " lead" : ""}${index > 5 ? " desk-only" : ""}`}
+            style={
+              {
+                color: agent.color,
+                "--i": index,
+                "--x0": agent.x0,
+                "--y0": agent.y0,
+                "--x1": agent.x1,
+                "--y1": agent.y1,
+                "--x2": agent.x2,
+                "--y2": agent.y2,
+                "--x3": agent.x3,
+                "--y3": agent.y3,
+              } as CSSProperties
+            }
+          >
+            <span className="trail" />
+            {"lead" in agent ? (
+              <>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M1.4 1.1 1.6 12.4 5.2 9.2 7.9 14.4 9.8 13.5 7.1 8.3 12 8 1.4 1.1Z"
+                  />
+                </svg>
+                <span className="agent-tag">
+                  <i />
+                  {agent.lead}
+                </span>
+              </>
+            ) : (
+              <span className="dot" />
+            )}
           </div>
-          <div className="agent a3">
-            <CursorPin name="Agente 3 · Finanças" color="#A78BFA" />
-          </div>
-          <div className="agent a4 desk-only">
-            <CursorPin name="Agente 4 · Culinária" color="#F472B6" />
-          </div>
-          <div className="agent a5 desk-only">
-            <CursorPin name="Agente 5 · Educação" color="#22D3EE" />
+        ))}
+        <div className="tray">
+          <span className="tray-label">Ofertas encontradas</span>
+          <div className="tray-row">
+            {CHIPS.map((chip) => (
+              <span key={chip.name} className="chip" style={{ "--c": chip.color } as CSSProperties}>
+                {chip.name} · {chip.n}
+              </span>
+            ))}
           </div>
         </div>
         <div className="library-bar" aria-hidden="true">
@@ -217,4 +357,4 @@ export function AdsLibraryDemo({ query }: { query: string }) {
       </div>
     </figure>
   );
-}
+});
