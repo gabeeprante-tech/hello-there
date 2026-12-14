@@ -62,8 +62,10 @@ export function LandingPage({
   const [draft, setDraft] = useState<string | null>(null);
   const [motionOn, setMotionOn] = useState(false);
   const [docked, setDocked] = useState(false);
+  const [demoInView, setDemoInView] = useState(false);
   const tokenRef = useRef(0);
   const heroComposerRef = useRef<HTMLDivElement>(null);
+  const demoRef = useRef<HTMLElement>(null);
   const runRef = useRef(data.run);
   const samplesRef = useRef(data.samples);
   runRef.current = data.run;
@@ -147,6 +149,20 @@ export function LandingPage({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const el = demoRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        setDemoInView(entry.isIntersecting);
+      },
+      { rootMargin: "0px 0px -120px 0px", threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const value = draft ?? view.typed;
   const showCaret = draft == null && view.caret;
 
@@ -225,13 +241,13 @@ export function LandingPage({
           </div>
         </section>
 
-        <section id="demo" className="page-x pb-12 pt-8 md:pb-20 md:pt-24">
-          <div className="mx-auto w-full max-w-[920px]">
-            <p className="type-eyebrow mb-4 text-center">Demonstração</p>
-            <h2 className="type-h2 mx-auto max-w-[16ch] text-center md:max-w-[20ch]">
+        <section id="demo" ref={demoRef} className="page-x scroll-mt-16 pb-10 pt-16 md:pb-14">
+          <div className="mx-auto w-full max-w-[960px]">
+            <p className="type-eyebrow mb-3 text-center">Demonstração</p>
+            <h2 className="demo-title mx-auto max-w-[22ch] text-center">
               A IA encontra o que já está escalando.
             </h2>
-            <p className="mx-auto mt-4 max-w-[520px] text-center text-base text-fg-secondary">
+            <p className="mx-auto mt-3 max-w-[460px] text-center text-base text-fg-secondary">
               Enquanto você olha, {BRAND_NAME} percorre a Biblioteca e marca as ofertas que seguem
               no ar.
             </p>
@@ -256,7 +272,7 @@ export function LandingPage({
 
       <div
         className="dock-panel fixed inset-x-0 z-40 px-4 bottom-[calc(12px+env(safe-area-inset-bottom)+var(--kb,0px))] md:bottom-[calc(24px+var(--kb,0px))] md:px-8"
-        data-show={docked ? "true" : "false"}
+        data-show={docked && !demoInView ? "true" : "false"}
       >
         <div className="pointer-events-none absolute inset-x-0 -top-16 h-16 bg-gradient-to-t from-bg to-transparent" />
         <div className="composer-stage relative mx-auto w-full max-w-[720px]">
