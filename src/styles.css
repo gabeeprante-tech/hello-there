@@ -540,6 +540,150 @@
     transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* ---------- ads library demo (real screenshot + cursor overlay) ---------- */
+.library-shot {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: #eef0f3;
+  box-shadow: var(--sh-card);
+}
+.library-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.library-hl {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 16px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px rgba(91, 140, 255, 0.85),
+    0 12px 32px rgba(91, 140, 255, 0.28);
+}
+.library-badge {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #5b8cff;
+  color: #07090f;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.mine-cursor {
+  position: absolute;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+.mine-cursor.c1 {
+  animation: cur-1 8.5s ease-in-out infinite;
+}
+.mine-cursor.c2 {
+  animation: cur-2 8.5s ease-in-out 0.4s infinite;
+}
+.mine-cursor.c3 {
+  animation: cur-3 8.5s ease-in-out 0.8s infinite;
+}
+.library-hl {
+  animation: mine-win 8.5s ease-in-out infinite;
+}
+@keyframes mine-win {
+  0%,
+  20% {
+    box-shadow: 0 0 0 0 rgba(91, 140, 255, 0);
+  }
+  42%,
+  78% {
+    box-shadow:
+      0 0 0 2px rgba(91, 140, 255, 0.9),
+      0 12px 32px rgba(91, 140, 255, 0.3);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(91, 140, 255, 0);
+  }
+}
+@keyframes cur-1 {
+  0%,
+  100% {
+    left: 8%;
+    top: 12%;
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  38%,
+  72% {
+    left: 16%;
+    top: 36%;
+    opacity: 1;
+  }
+  88% {
+    opacity: 0;
+  }
+}
+@keyframes cur-2 {
+  0%,
+  100% {
+    left: 70%;
+    top: 14%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  40%,
+  74% {
+    left: 46%;
+    top: 72%;
+    opacity: 1;
+  }
+  90% {
+    opacity: 0;
+  }
+}
+@keyframes cur-3 {
+  0%,
+  100% {
+    left: 18%;
+    top: 80%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  44%,
+  78% {
+    left: 78%;
+    top: 74%;
+    opacity: 1;
+  }
+  92% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mine-cursor {
+    display: none;
+  }
+  .library-hl {
+    animation: none;
+  }
+}
+
 /* 88px display wraps this headline onto 3 lines inside 1120px. 64px keeps two lines. */
 @media (min-width: 1100px) {
   .type-display {

@@ -4,30 +4,24 @@ import { Lock } from "lucide-react";
 
 import {
   BRAND_DESCRIPTION,
+  BRAND_NAME,
   BRAND_TAGLINE,
   DEFAULT_DEMO_NICHE,
   SUGGESTED_NICHES,
 } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
 import type { LandingData } from "@/lib/landing.server";
-import { formatDateBR, formatInt, slugify, type OfferCardData } from "@/lib/offers";
-import {
-  analysisSteps,
-  joinAnd,
-  knownNiches,
-  resolveNiche,
-  resultCount,
-  samplesForNiche,
-} from "@/lib/search";
+import { formatDateBR, slugify, type OfferCardData } from "@/lib/offers";
+import { analysisSteps, joinAnd, knownNiches, resolveNiche, samplesForNiche } from "@/lib/search";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { cn } from "@/lib/utils";
 
-import { AnalysisStream } from "@/components/product/analysis-stream";
+import { AdsLibraryDemo } from "@/components/landing/ads-library-demo";
 import { Composer, SuggestionChips } from "@/components/product/composer";
 import { OfferCard } from "@/components/product/offer-card";
-import { EmptyState, StatTile } from "@/components/product/states";
+import { StatTile } from "@/components/product/states";
 import { TopNav } from "@/components/product/top-nav";
-import { Aurora, ghostClass, primaryClass, textLinkClass, Wordmark } from "@/components/product/ui";
+import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
 
 type DemoView = {
   niche: string;
@@ -187,14 +181,6 @@ export function LandingPage({
     void play(name, false);
   }
 
-  const resolved = resolveNiche(view.niche, known);
-  const cards = samplesForNiche(data.samples, resolved ?? view.niche);
-  const empty = resolved == null;
-  const total = empty ? 0 : resultCount(data.run?.niche_counts, resolved, cards.length);
-  const visibleCards = cards.slice(0, view.cards);
-  const more = Math.max(0, total - cards.length);
-  const streamDone = view.lines >= analysisSteps(data.run).length + 1;
-
   return (
     <div className="min-h-svh bg-bg text-fg">
       <TopNav />
@@ -240,55 +226,16 @@ export function LandingPage({
         </section>
 
         <section id="demo" className="page-x pb-12 pt-8 md:pb-20 md:pt-24">
-          <div className="mx-auto w-full max-w-[760px]">
-            <p className="type-eyebrow mb-6 text-center">Demonstração</p>
-            <AnalysisStream
-              run={data.run}
-              niche={resolved ?? view.niche}
-              count={empty ? null : total}
-              visibleLines={view.lines}
-              hideDone={empty}
-              onReplay={() => onChip(view.niche)}
-            />
-            {empty && streamDone ? (
-              <EmptyState
-                className="mt-8"
-                title="Em breve neste nicho"
-                text={`Ainda não mineramos ${view.niche}. Por enquanto, veja ${joinAnd(known.length ? known : ["Culinária para vender", "Beleza", "Artesanato"])}.`}
-              >
-                {(known.length ? known : ["Culinária para vender", "Beleza", "Artesanato"]).map(
-                  (name) => (
-                    <button
-                      key={name}
-                      type="button"
-                      className={ghostClass}
-                      onClick={() => onChip(name)}
-                    >
-                      {name}
-                    </button>
-                  ),
-                )}
-              </EmptyState>
-            ) : (
-              <div className="mt-8 space-y-3 md:space-y-4">
-                {visibleCards.map((offer, index) => (
-                  <div
-                    key={offer.id}
-                    className={motionOn ? "animate-rise-in" : undefined}
-                    style={{ "--d": `${index * 80}ms` } as React.CSSProperties}
-                  >
-                    <OfferCard offer={offer} to="/auth" nicho={slugify(offer.niche)} />
-                  </div>
-                ))}
-              </div>
-            )}
-            {!empty && more > 0 && view.cards >= cards.length && cards.length > 0 && (
-              <p className="mt-8 text-center">
-                <Link to="/auth" search={{ nicho: slugify(resolved) }} className={textLinkClass}>
-                  +{formatInt(more)} ofertas na lista completa →
-                </Link>
-              </p>
-            )}
+          <div className="mx-auto w-full max-w-[920px]">
+            <p className="type-eyebrow mb-4 text-center">Demonstração</p>
+            <h2 className="type-h2 mx-auto max-w-[16ch] text-center md:max-w-[20ch]">
+              A IA encontra o que já está escalando.
+            </h2>
+            <p className="mx-auto mt-4 max-w-[520px] text-center text-base text-fg-secondary">
+              Enquanto você olha, {BRAND_NAME} percorre a Biblioteca e marca as ofertas que seguem
+              no ar.
+            </p>
+            <AdsLibraryDemo query={view.niche} />
           </div>
         </section>
 

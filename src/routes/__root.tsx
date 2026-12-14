@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { BRAND_DESCRIPTION } from "../config/brand";
+import { BRAND_DESCRIPTION, BRAND_NAME } from "../config/brand";
 import { supabase } from "../integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -83,13 +83,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#0A0A0B" },
-      { title: "adminer — ofertas escaladas por nicho" },
+      { title: `${BRAND_NAME} — ofertas escaladas por nicho` },
       { name: "description", content: BRAND_DESCRIPTION },
+      { name: "application-name", content: BRAND_NAME },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "adminer — ofertas escaladas por nicho" },
+      { property: "og:title", content: `${BRAND_NAME} — ofertas escaladas por nicho` },
+      { property: "og:site_name", content: BRAND_NAME },
       { property: "og:description", content: BRAND_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: `${BRAND_NAME} — ofertas escaladas por nicho` },
+      { name: "twitter:description", content: BRAND_DESCRIPTION },
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
@@ -26,6 +26,29 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.039l3.007-2.332z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z"
+      />
+    </svg>
+  );
+}
+
 function authMessage(message: string): string {
   const text = message.toLowerCase();
   if (text.includes("invalid login")) return "E-mail ou senha incorretos.";
@@ -46,43 +69,68 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"google" | "email" | null>(null);
+
+  const afterLogin = useCallback(() => {
+    return navigate({ to: "/app", search: nichoParam(search.nicho) });
+  }, [navigate, search.nicho]);
+
+  async function continueWithGoogle() {
+    setPending("google");
+    setError(null);
+    setInfo(null);
+    const next = new URL("/app", window.location.origin);
+    if (search.nicho) next.searchParams.set("nicho", search.nicho);
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: next.toString() },
+    });
+    if (oauthError) {
+      setPending(null);
+      const text = oauthError.message.toLowerCase();
+      setError(
+        text.includes("provider") || text.includes("not enabled")
+          ? "O Google ainda não está ligado. Use o e-mail por enquanto."
+          : "Não foi possível continuar com o Google. Tente de novo.",
+      );
+    }
+  }
 
   useEffect(() => {
     let alive = true;
     void supabase.auth.getSession().then(({ data }) => {
       if (!alive || !data.session) return;
-      void navigate({ to: "/app", search: nichoParam(search.nicho) });
+      void afterLogin();
     });
     return () => {
       alive = false;
     };
-  }, [navigate, search.nicho]);
+  }, [afterLogin]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setPending(true);
+    setPending("email");
     setError(null);
     setInfo(null);
     const credentials = { email: email.trim(), password };
     if (mode === "entrar") {
       const { error: signError } = await supabase.auth.signInWithPassword(credentials);
-      setPending(false);
+      setPending(null);
       if (signError) {
         setError(authMessage(signError.message));
         return;
       }
-      await navigate({ to: "/app", search: nichoParam(search.nicho) });
+      await afterLogin();
       return;
     }
     const { data, error: signError } = await supabase.auth.signUp(credentials);
-    setPending(false);
+    setPending(null);
     if (signError) {
       setError(authMessage(signError.message));
       return;
     }
     if (data.session) {
-      await navigate({ to: "/app", search: nichoParam(search.nicho) });
+      await afterLogin();
       return;
     }
     setInfo("Enviamos um e-mail para confirmar sua conta.");
@@ -102,7 +150,21 @@ function AuthPage() {
               ? "A lista completa abre depois do login."
               : "Crie sua conta para ver todas as ofertas."}
           </p>
-          <div className="mt-8 grid grid-cols-2 gap-2 rounded-full border border-hairline p-1">
+          <button
+            type="button"
+            className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-[#F5F5F7] px-5 text-base font-medium text-[#0A0A0B] transition-opacity disabled:opacity-40"
+            onClick={() => void continueWithGoogle()}
+            disabled={pending !== null}
+          >
+            <GoogleMark />
+            {pending === "google" ? "Aguarde…" : "Continuar com Google"}
+          </button>
+          <div className="mt-6 flex items-center gap-3 text-sm text-fg-muted">
+            <span className="h-px flex-1 bg-hairline" />
+            ou
+            <span className="h-px flex-1 bg-hairline" />
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-2 rounded-full border border-hairline p-1">
             <button
               type="button"
               onClick={() => {
@@ -164,8 +226,12 @@ function AuthPage() {
             />
             {error && <p className="text-sm text-warning">{error}</p>}
             {info && <p className="text-sm text-fg-secondary">{info}</p>}
-            <button type="submit" className={primaryClass} disabled={pending}>
-              {pending ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta grátis"}
+            <button type="submit" className={primaryClass} disabled={pending !== null}>
+              {pending === "email"
+                ? "Aguarde…"
+                : mode === "entrar"
+                  ? "Entrar"
+                  : "Criar conta grátis"}
             </button>
           </form>
         </div>
