@@ -163,10 +163,35 @@ export function AppScreen({ nicho, preview }: { nicho?: string | undefined; prev
 
   useEffect(() => {
     if (!doneId) return;
-    document.getElementById(`answer-${doneId}`)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    const answer = document.getElementById(`answer-${doneId}`);
+    if (!answer) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    answer.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    const tidy = window.setTimeout(
+      () => {
+        const plate = document.querySelector("[data-dock-plate]");
+        if (!plate) return;
+        const limit = plate.getBoundingClientRect().top;
+        const cards = [...document.querySelectorAll("main button.rounded-lg")];
+        const cut = cards.find((card) => {
+          const rect = card.getBoundingClientRect();
+          return rect.top < limit - 16 && rect.bottom > limit - 4 && rect.top > 40;
+        });
+        if (!cut) return;
+        const rect = cut.getBoundingClientRect();
+        const room = limit - 72;
+        if (rect.height > room) return;
+        const completeAbove = cards.some((card) => {
+          const box = card.getBoundingClientRect();
+          return box.bottom <= limit - 8 && box.top >= 64;
+        });
+        document.documentElement.style.scrollBehavior = "auto";
+        window.scrollBy(0, completeAbove ? rect.top - limit + 8 : rect.bottom - limit + 28);
+        document.documentElement.style.scrollBehavior = "";
+      },
+      reduce ? 0 : 650,
+    );
+    return () => window.clearTimeout(tidy);
   }, [doneId]);
 
   useEffect(() => {
@@ -247,6 +272,22 @@ export function AppScreen({ nicho, preview }: { nicho?: string | undefined; prev
 
   const email = session.data ?? null;
   const docked = thread.length > 0;
+  const dockRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el) {
+      document.documentElement.style.setProperty("--dock-h", "0px");
+      return;
+    }
+    const apply = () => {
+      document.documentElement.style.setProperty("--dock-h", `${el.offsetHeight}px`);
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [docked, thread.length]);
   const quiet =
     run?.offers_count != null
       ? `${formatInt(run.offers_count)} ofertas escaladas em ${known.length} nichos${run.run_date ? ` · atualizado em ${formatDateBR(run.run_date)}` : ""}`
@@ -311,7 +352,7 @@ export function AppScreen({ nicho, preview }: { nicho?: string | undefined; prev
       <main
         className={cn(
           "mx-auto w-full max-w-[760px] px-5 pt-20 md:px-6",
-          docked ? "pb-[calc(280px+env(safe-area-inset-bottom))]" : "pb-16",
+          docked ? "pb-[calc(var(--dock-h,240px)+32px)]" : "pb-16",
         )}
       >
         {dataQuery.isError && (
@@ -518,27 +559,33 @@ export function AppScreen({ nicho, preview }: { nicho?: string | undefined; prev
       </main>
 
       {docked && (
-        <div className="fixed inset-x-0 z-30 px-4 bottom-[calc(12px+env(safe-area-inset-bottom)+var(--kb,0px))] md:bottom-[calc(24px+var(--kb,0px))] md:px-8">
-          <div className="pointer-events-none absolute inset-x-0 -top-16 h-16 bg-gradient-to-t from-bg to-transparent" />
-          <div className="relative mx-auto w-full max-w-[720px]">
-            <SuggestionChips
-              className="mb-3"
-              active={thread[thread.length - 1]?.niche}
-              disabled={streaming || !ready}
-              onSelect={start}
-            />
-            <div className="composer-stage relative">
-              <div className="aurora-core" />
-              <Composer
-                id="app-composer"
-                className="dock-composer"
-                value={draft}
-                onChange={setDraft}
-                onSubmit={start}
-                analyzing={streaming}
-                onStop={stop}
-                disabled={!ready}
+        <div ref={dockRef} className="fixed inset-x-0 bottom-0 z-30">
+          <div className="pointer-events-none h-10 bg-gradient-to-t from-bg to-transparent" />
+          <div
+            data-dock-plate
+            className="bg-bg px-5 pt-4 pb-[calc(12px+env(safe-area-inset-bottom)+var(--kb,0px))] md:px-8 md:pb-[calc(24px+var(--kb,0px))]"
+          >
+            <div className="mx-auto w-full min-w-0 max-w-[720px]">
+              <SuggestionChips
+                plain
+                className="mb-3"
+                active={thread[thread.length - 1]?.niche}
+                disabled={streaming || !ready}
+                onSelect={start}
               />
+              <div className="composer-stage relative">
+                <div className="aurora-core" />
+                <Composer
+                  id="app-composer"
+                  className="dock-composer"
+                  value={draft}
+                  onChange={setDraft}
+                  onSubmit={start}
+                  analyzing={streaming}
+                  onStop={stop}
+                  disabled={!ready}
+                />
+              </div>
             </div>
           </div>
         </div>

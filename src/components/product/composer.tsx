@@ -131,16 +131,18 @@ export function SuggestionChips({
   onSelect,
   disabled = false,
   niches = SUGGESTED_NICHES,
+  plain = false,
   className,
 }: {
   active?: string | null | undefined;
   onSelect: (niche: string) => void;
   disabled?: boolean;
   niches?: readonly string[];
+  plain?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("chips-scroll w-full max-w-full", className)}>
+    <div className={cn("chips-scroll w-full max-w-full", plain && "chips-plain", className)}>
       <div className="flex w-max gap-2 md:w-full md:flex-wrap md:justify-center">
         {niches.map((niche) => {
           const isActive =
@@ -155,8 +157,8 @@ export function SuggestionChips({
               className={cn(
                 "h-10 shrink-0 rounded-full border px-3.5 text-sm transition-colors md:h-9",
                 isActive
-                  ? "border-accent/70 bg-accent-soft text-fg"
-                  : "border-hairline text-fg-secondary hover:bg-surface-2",
+                  ? "border-accent/70 bg-[color-mix(in_srgb,var(--accent)_22%,var(--surface-1))] text-fg"
+                  : "border-hairline bg-surface-1 text-fg-secondary hover:bg-surface-2",
                 disabled && "opacity-40",
               )}
             >

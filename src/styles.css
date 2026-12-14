@@ -387,10 +387,14 @@
     mask-image: linear-gradient(
       to right,
       transparent 0,
-      #000 20px,
-      #000 calc(100% - 28px),
+      #000 10px,
+      #000 calc(100% - 12px),
       transparent 100%
     );
+  }
+  .chips-plain {
+    mask-image: none;
+    background: var(--bg);
   }
   .chips-scroll::-webkit-scrollbar {
     display: none;
