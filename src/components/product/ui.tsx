@@ -23,6 +23,28 @@ export function Spark({ className }: { className?: string }) {
   );
 }
 
+export function Mark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#111113" />
+      <rect
+        x="0.75"
+        y="0.75"
+        width="30.5"
+        height="30.5"
+        rx="7.25"
+        fill="none"
+        stroke="#5B8CFF"
+        strokeOpacity="0.55"
+      />
+      <path
+        fill="#5B8CFF"
+        d="M16 6.4 17.8 14.2 25.6 16 17.8 17.8 16 25.6 14.2 17.8 6.4 16 14.2 14.2 16 6.4Z"
+      />
+    </svg>
+  );
+}
+
 export function Wordmark({ className }: { className?: string }) {
   return (
     <Link
@@ -32,7 +54,7 @@ export function Wordmark({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+      <Mark className="size-6" />
       {BRAND_NAME}
     </Link>
   );
