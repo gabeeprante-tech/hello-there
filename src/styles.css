@@ -431,6 +431,9 @@
     opacity: 1;
     pointer-events: auto;
   }
+  .dock-panel .composer {
+    background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  }
 }
 
 /* ---------- type scale ---------- */

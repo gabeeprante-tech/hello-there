@@ -60,7 +60,7 @@ export function Composer({
   return (
     <form
       className={cn(
-        "composer flex min-h-14 items-end gap-1.5 py-1.5 pl-3 pr-1.5 md:min-h-16 md:pl-4",
+        "composer flex min-h-14 items-center gap-1.5 py-1.5 pl-3 pr-1.5 md:min-h-16 md:pl-4",
         className,
       )}
       data-analyzing={analyzing ? "true" : "false"}
@@ -71,10 +71,7 @@ export function Composer({
         else submit();
       }}
     >
-      <span
-        className="mb-2.5 grid size-5 shrink-0 place-items-center text-accent"
-        aria-hidden="true"
-      >
+      <span className="grid size-5 shrink-0 place-items-center text-accent" aria-hidden="true">
         <Spark className="size-5" />
       </span>
       <div className="relative min-w-0 flex-1">
@@ -99,7 +96,8 @@ export function Composer({
           enterKeyHint="search"
           autoComplete="off"
           className={cn(
-            "block max-h-24 min-h-16 w-full resize-none bg-transparent py-2 text-[17px] leading-normal text-fg placeholder:text-fg-muted focus:outline-none md:min-h-10 md:text-[18px]",
+            "block max-h-24 w-full resize-none bg-transparent py-2 text-[17px] leading-normal text-fg placeholder:text-fg-muted focus:outline-none md:text-[18px]",
+            value ? "min-h-10" : "min-h-16 md:min-h-10",
             showCaret && "text-transparent caret-transparent",
           )}
           onFocus={onFocus}
@@ -120,7 +118,7 @@ export function Composer({
         onClick={() => {
           if (analyzing) onStop?.();
         }}
-        className="mb-0.5 grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white transition-opacity disabled:opacity-40"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white transition-opacity disabled:opacity-40"
       >
         {analyzing ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-5" />}
       </button>

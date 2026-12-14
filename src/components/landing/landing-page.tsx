@@ -299,7 +299,7 @@ export function LandingPage({
         <Faq run={data.run} known={known} />
         <FinalCta />
       </main>
-      <footer className="page-x border-t border-hairline py-10">
+      <footer className="page-x border-t border-hairline pt-10 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <Wordmark />
           <p className="text-sm text-fg-muted">Dados da Biblioteca de Anúncios pública da Meta.</p>
