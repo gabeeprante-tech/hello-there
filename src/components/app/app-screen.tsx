@@ -531,6 +531,7 @@ export function AppScreen({ nicho, preview }: { nicho?: string | undefined; prev
               <div className="aurora-core" />
               <Composer
                 id="app-composer"
+                className="dock-composer"
                 value={draft}
                 onChange={setDraft}
                 onSubmit={start}

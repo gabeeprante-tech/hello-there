@@ -171,6 +171,14 @@ export function OfferDetail({
     return (
       <Drawer open shouldScaleBackground={false} onOpenChange={(open) => !open && onClose()}>
         <DrawerContent className="max-h-[92svh] rounded-t-[28px] border-hairline bg-surface-1 px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={onClose}
+            className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <X className="size-5" />
+          </button>
           <div className="overflow-y-auto overflow-x-hidden pt-2">
             <DetailBody offer={offer} />
           </div>
