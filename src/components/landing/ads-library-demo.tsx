@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
  * Real Meta Ads Library capture, 14 Dec 2026, country US, query "online course".
- * Names, avatars and faces are softly blurred. The frame is a fixed 16:10 window
- * on desktop and a single column of two cards on small screens.
+ * Three rows. Names, avatars and faces are softly blurred. The frame is fixed;
+ * the sheet inside it scrolls.
  */
 const WINS = [
   {
@@ -11,41 +11,67 @@ const WINS = [
     label: "Scaled · 47 ads",
     color: "#E8B15A",
     l: "2.78%",
-    t: "35.22%",
+    t: "14.52%",
     w: "30.93%",
-    h: "63.34%",
-    ml: "5.06%",
-    mt: "1.43%",
-    mw: "93.88%",
-    mh: "47.98%",
+    h: "25.62%",
+    ml: "5.73%",
+    mt: "0.84%",
+    mw: "91.07%",
+    mh: "29.91%",
   },
   {
     id: "c1",
     label: "Scaled · 32 ads",
     color: "#3DDC97",
     l: "34.54%",
-    t: "35.22%",
+    t: "14.52%",
     w: "30.93%",
-    h: "58.23%",
-    ml: "5.06%",
-    mt: "53.96%",
-    mw: "93.88%",
-    mh: "44.78%",
+    h: "23.55%",
+    desk: true,
   },
   {
     id: "c2",
     label: "Scaled · 61 ads",
     color: "#A78BFA",
     l: "66.3%",
-    t: "35.22%",
+    t: "14.52%",
     w: "30.93%",
-    h: "64.78%",
-    ml: "0%",
-    mt: "0%",
-    mw: "0%",
-    mh: "0%",
+    h: "26.97%",
     desk: true,
   },
+  {
+    id: "c3",
+    label: "Scaled · 28 ads",
+    color: "#F472B6",
+    l: "2.78%",
+    t: "42.57%",
+    w: "30.93%",
+    h: "23.91%",
+    ml: "5.73%",
+    mt: "33.58%",
+    mw: "91.07%",
+    mh: "27.92%",
+  },
+  {
+    id: "c4",
+    label: "Scaled · 54 ads",
+    color: "#22D3EE",
+    l: "2.78%",
+    t: "70.79%",
+    w: "30.93%",
+    h: "27.96%",
+    ml: "5.73%",
+    mt: "66.53%",
+    mw: "91.07%",
+    mh: "32.64%",
+  },
+] as const;
+
+const DIMS = [
+  { l: "34.54%", t: "42.57%", w: "30.93%", h: "22.75%" },
+  { l: "66.3%", t: "42.57%", w: "30.93%", h: "27.15%" },
+  { l: "34.54%", t: "70.79%", w: "30.93%", h: "24.63%" },
+  { l: "66.3%", t: "70.79%", w: "30.93%", h: "23.37%" },
 ] as const;
 
 const TOASTS = [
@@ -107,8 +133,8 @@ export function AdsLibraryDemo({ query }: { query: string }) {
       data-live={live ? "true" : "false"}
     >
       <figcaption className="sr-only">
-        Biblioteca de Anúncios da Meta, busca “{query}”. Vários agentes marcam os anúncios
-        escalados. Nomes e rostos estão ocultos.
+        Biblioteca de Anúncios da Meta, busca “{query}”. A página rola dentro da janela enquanto os
+        agentes marcam ofertas escaladas. Nomes e rostos estão ocultos.
       </figcaption>
       <div className="library-chrome">
         <span className="library-dots" aria-hidden="true">
@@ -126,73 +152,67 @@ export function AdsLibraryDemo({ query }: { query: string }) {
         ))}
       </div>
       <div className="library-stage">
-        <picture className="shot shot-desk">
-          <source srcSet="/demo/ads-library.webp" type="image/webp" />
-          <img
-            src="/demo/ads-library.jpg"
-            alt="Biblioteca de Anúncios da Meta, com a busca e a primeira fileira de anúncios. Nomes e rostos estão ocultos."
-            width={1440}
-            height={900}
-          />
-        </picture>
-        <picture className="shot shot-mobile">
-          <source srcSet="/demo/ads-library-mobile.webp" type="image/webp" />
-          <img src="/demo/ads-library-mobile.jpg" alt="" width={474} height={1188} />
-        </picture>
-        {WINS.map((win) => (
-          <div
-            key={win.id}
-            className={win.id === "c2" ? "dim dim-c2 desk-only" : `dim dim-${win.id}`}
-            style={
-              {
-                "--l": win.l,
-                "--t": win.t,
-                "--w": win.w,
-                "--h": win.h,
-                "--ml": win.ml,
-                "--mt": win.mt,
-                "--mw": win.mw,
-                "--mh": win.mh,
-              } as CSSProperties
-            }
-          />
-        ))}
-        {WINS.map((win) => (
-          <div
-            key={`${win.id}-win`}
-            className={win.id === "c2" ? "win win-c2 desk-only" : `win win-${win.id}`}
-            style={
-              {
-                "--c": win.color,
-                "--l": win.l,
-                "--t": win.t,
-                "--w": win.w,
-                "--h": win.h,
-                "--ml": win.ml,
-                "--mt": win.mt,
-                "--mw": win.mw,
-                "--mh": win.mh,
-              } as CSSProperties
-            }
-          >
-            <span className="ring" />
-            <span className="library-badge">{win.label}</span>
+        <div className="library-scroll">
+          <picture className="shot shot-desk">
+            <source srcSet="/demo/ads-library.webp" type="image/webp" />
+            <img
+              src="/demo/ads-library.jpg"
+              alt="Biblioteca de Anúncios da Meta com três fileiras de anúncios ativos. Nomes e rostos estão ocultos."
+              width={1440}
+              height={2225}
+            />
+          </picture>
+          <picture className="shot shot-mobile">
+            <source srcSet="/demo/ads-library-mobile.webp" type="image/webp" />
+            <img src="/demo/ads-library-mobile.jpg" alt="" width={489} height={1906} />
+          </picture>
+          {DIMS.map((dim) => (
+            <div
+              key={`${dim.t}-${dim.l}`}
+              className="dim desk-only"
+              style={{ "--l": dim.l, "--t": dim.t, "--w": dim.w, "--h": dim.h } as CSSProperties}
+            />
+          ))}
+          {WINS.map((win) => (
+            <div
+              key={win.id}
+              className={"desk" in win ? `win win-${win.id} desk-only` : `win win-${win.id}`}
+              style={
+                {
+                  "--c": win.color,
+                  "--l": win.l,
+                  "--t": win.t,
+                  "--w": win.w,
+                  "--h": win.h,
+                  "--ml": "ml" in win ? win.ml : win.l,
+                  "--mt": "mt" in win ? win.mt : win.t,
+                  "--mw": "mw" in win ? win.mw : win.w,
+                  "--mh": "mh" in win ? win.mh : win.h,
+                } as CSSProperties
+              }
+            >
+              <span className="ring" />
+              <span className="library-badge">{win.label}</span>
+            </div>
+          ))}
+          <div className="agent a1">
+            <CursorPin name="Agente 1 · Saúde" color="#E8B15A" />
           </div>
-        ))}
-        <div className="agent a1">
-          <CursorPin name="Agente 1 · Saúde" color="#E8B15A" />
+          <div className="agent a2">
+            <CursorPin name="Agente 2 · Beleza" color="#3DDC97" />
+          </div>
+          <div className="agent a3">
+            <CursorPin name="Agente 3 · Finanças" color="#A78BFA" />
+          </div>
+          <div className="agent a4 desk-only">
+            <CursorPin name="Agente 4 · Culinária" color="#F472B6" />
+          </div>
+          <div className="agent a5 desk-only">
+            <CursorPin name="Agente 5 · Educação" color="#22D3EE" />
+          </div>
         </div>
-        <div className="agent a2">
-          <CursorPin name="Agente 2 · Beleza" color="#3DDC97" />
-        </div>
-        <div className="agent a3">
-          <CursorPin name="Agente 3 · Finanças" color="#A78BFA" />
-        </div>
-        <div className="agent a4 desk-only">
-          <CursorPin name="Agente 4 · Culinária" color="#F472B6" />
-        </div>
-        <div className="agent a5 desk-only">
-          <CursorPin name="Agente 5 · Educação" color="#22D3EE" />
+        <div className="library-bar" aria-hidden="true">
+          <span className="library-thumb" />
         </div>
       </div>
     </figure>

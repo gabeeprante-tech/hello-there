@@ -607,25 +607,49 @@
   opacity: 0;
   white-space: nowrap;
 }
-.toast-line.t5 { opacity: 1; }
+.toast-line.t3 { opacity: 1; }
 .library-stage {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: #f3f4f6;
 }
-.library-stage .shot,
-.library-stage img {
+.library-scroll {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: calc(100% - 10px);
+  transform: translate3d(0, 0, 0);
+}
+.library-scroll .shot {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
-.library-stage img {
-  object-fit: cover;
-  object-position: top center;
+.library-scroll .shot img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.shot-mobile { display: none; }
+.library-scroll .shot-mobile { display: none; }
+.library-bar {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  right: 3px;
+  width: 4px;
+  border-radius: 99px;
+  background: rgba(20, 18, 16, 0.12);
+}
+.library-thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 38%;
+  border-radius: 99px;
+  background: rgba(20, 18, 16, 0.45);
+}
 .dim,
 .win,
 .agent {
@@ -638,11 +662,11 @@
   top: var(--t);
   width: var(--w);
   height: var(--h);
-  border-radius: 14px;
+  border-radius: 12px;
 }
 .dim {
   background: #0b0c10;
-  opacity: 0;
+  opacity: 0.38;
 }
 .ring {
   position: absolute;
@@ -651,13 +675,16 @@
   box-shadow:
     inset 0 0 0 2px var(--c),
     0 0 0 1px var(--c),
-    0 12px 28px color-mix(in srgb, var(--c) 42%, transparent);
-  opacity: 1;
+    0 10px 24px color-mix(in srgb, var(--c) 40%, transparent);
+  opacity: 0;
 }
+.win-c0 .ring,
+.win-c1 .ring,
+.win-c2 .ring { opacity: 1; }
 .library-badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
+  left: 8px;
+  bottom: 8px;
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--c);
@@ -665,14 +692,15 @@
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 16px;
-  letter-spacing: 0.01em;
+  opacity: 0;
 }
-.agent { inset: 0; }
-.a1 { transform: translate3d(16%, 62%, 0); }
-.a2 { transform: translate3d(44%, 58%, 0); }
-.a3 { transform: translate3d(70%, 64%, 0); }
-.a4 { transform: translate3d(50%, 72%, 0); }
-.a5 { transform: translate3d(78%, 56%, 0); }
+.win-c0 .library-badge,
+.win-c1 .library-badge,
+.win-c2 .library-badge { opacity: 1; }
+.agent { inset: 0; opacity: 0; }
+.a1 { transform: translate3d(14%, 28%, 0); opacity: 1; }
+.a2 { transform: translate3d(46%, 26%, 0); opacity: 1; }
+.a3 { transform: translate3d(72%, 30%, 0); opacity: 1; }
 .pin {
   position: absolute;
   left: 0;
@@ -705,18 +733,8 @@
   height: 6px;
   border-radius: 99px;
   background: currentColor;
-  color: inherit;
 }
-.a1 .agent-tag i { background: #e8b15a; }
-.a2 .agent-tag i { background: #3ddc97; }
-.a3 .agent-tag i { background: #a78bfa; }
-.a4 .agent-tag i { background: #f472b6; }
-.a5 .agent-tag i { background: #22d3ee; }
-.a3 .agent-tag,
-.a5 .agent-tag {
-  left: auto;
-  right: 18px;
-}
+.a3 .agent-tag { left: auto; right: 18px; }
 .ripple {
   position: absolute;
   left: 2px;
@@ -729,233 +747,209 @@
   opacity: 0;
 }
 
-.library-frame[data-armed="true"] .a1 { animation: a1 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a2 { animation: a2 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a3 { animation: a3 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a4 { animation: a4 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a5 { animation: a5 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a1 .pin { animation: press1 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a2 .pin { animation: press2 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a3 .pin { animation: press3 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a4 .pin { animation: press4 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a5 .pin { animation: press5 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a1 .ripple { animation: rip1 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a2 .ripple { animation: rip2 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a3 .ripple { animation: rip3 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a4 .ripple { animation: rip4 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .a5 .ripple { animation: rip5 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .dim-c0 { animation: dim0 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .dim-c1 { animation: dim1 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .dim-c2 { animation: dim2 14s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .library-scroll { animation: sheet 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .library-thumb { animation: thumb 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a1 { animation: a1 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a2 { animation: a2 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a3 { animation: a3 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a4 { animation: a4 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a5 { animation: a5 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a1 .ripple { animation: rip1 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a2 .ripple { animation: rip2 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a3 .ripple { animation: rip3 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a4 .ripple { animation: rip4 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .a5 .ripple { animation: rip5 18s linear infinite; animation-play-state: paused; }
 .library-frame[data-armed="true"] .win-c0 .ring,
-.library-frame[data-armed="true"] .win-c0 .library-badge { animation: ring0 14s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .win-c0 .library-badge { animation: ring0 18s linear infinite; animation-play-state: paused; }
 .library-frame[data-armed="true"] .win-c1 .ring,
-.library-frame[data-armed="true"] .win-c1 .library-badge { animation: ring1 14s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .win-c1 .library-badge { animation: ring1 18s linear infinite; animation-play-state: paused; }
 .library-frame[data-armed="true"] .win-c2 .ring,
-.library-frame[data-armed="true"] .win-c2 .library-badge { animation: ring2 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .t1 { animation: toast1 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .t2 { animation: toast2 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .t3 { animation: toast3 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .t4 { animation: toast4 14s linear infinite; animation-play-state: paused; }
-.library-frame[data-armed="true"] .t5 { animation: toast5 14s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .win-c2 .library-badge { animation: ring2 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .win-c3 .ring,
+.library-frame[data-armed="true"] .win-c3 .library-badge { animation: ring3 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .win-c4 .ring,
+.library-frame[data-armed="true"] .win-c4 .library-badge { animation: ring4 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .t1 { animation: toast1 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .t2 { animation: toast2 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .t3 { animation: toast3 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .t4 { animation: toast4 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"] .t5 { animation: toast5 18s linear infinite; animation-play-state: paused; }
+.library-frame[data-armed="true"][data-live="true"] .library-scroll,
+.library-frame[data-armed="true"][data-live="true"] .library-thumb,
 .library-frame[data-armed="true"][data-live="true"] .agent,
-.library-frame[data-armed="true"][data-live="true"] .pin,
 .library-frame[data-armed="true"][data-live="true"] .ripple,
-.library-frame[data-armed="true"][data-live="true"] .dim,
 .library-frame[data-armed="true"][data-live="true"] .ring,
 .library-frame[data-armed="true"][data-live="true"] .library-badge,
 .library-frame[data-armed="true"][data-live="true"] .toast-line {
   animation-play-state: running;
 }
 
-@keyframes press1 { 0%, 17% { transform: none; } 19% { transform: scale(0.84); } 24%, 100% { transform: none; } }
-@keyframes press2 { 0%, 29% { transform: none; } 31% { transform: scale(0.84); } 36%, 100% { transform: none; } }
-@keyframes press3 { 0%, 41% { transform: none; } 43% { transform: scale(0.84); } 48%, 100% { transform: none; } }
-@keyframes press4 { 0%, 55% { transform: none; } 57% { transform: scale(0.84); } 62%, 100% { transform: none; } }
-@keyframes press5 { 0%, 69% { transform: none; } 71% { transform: scale(0.84); } 76%, 100% { transform: none; } }
-@keyframes rip1 { 0%, 17% { opacity: 0; transform: scale(0.2); } 20% { opacity: 0.9; transform: scale(1); } 32%, 100% { opacity: 0; transform: scale(2.6); } }
-@keyframes rip2 { 0%, 29% { opacity: 0; transform: scale(0.2); } 32% { opacity: 0.9; transform: scale(1); } 44%, 100% { opacity: 0; transform: scale(2.6); } }
-@keyframes rip3 { 0%, 41% { opacity: 0; transform: scale(0.2); } 44% { opacity: 0.9; transform: scale(1); } 56%, 100% { opacity: 0; transform: scale(2.6); } }
-@keyframes rip4 { 0%, 55% { opacity: 0; transform: scale(0.2); } 58% { opacity: 0.9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(2.6); } }
-@keyframes rip5 { 0%, 69% { opacity: 0; transform: scale(0.2); } 72% { opacity: 0.9; transform: scale(1); } 84%, 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes sheet {
+  0%, 18% { transform: translate3d(0, 0, 0); }
+  23% { transform: translate3d(0, -22%, 0); }
+  27% { transform: translate3d(0, -36%, 0); }
+  31%, 46% { transform: translate3d(0, -40%, 0); }
+  51% { transform: translate3d(0, -50%, 0); }
+  55% { transform: translate3d(0, -56%, 0); }
+  59%, 76% { transform: translate3d(0, -58%, 0); }
+  84% { transform: translate3d(0, -30%, 0); }
+  91% { transform: translate3d(0, -8%, 0); }
+  96%, 100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes thumb {
+  0%, 18% { transform: translate3d(0, 0, 0); }
+  23% { transform: translate3d(0, 62%, 0); }
+  27% { transform: translate3d(0, 101%, 0); }
+  31%, 46% { transform: translate3d(0, 112%, 0); }
+  51% { transform: translate3d(0, 140%, 0); }
+  55% { transform: translate3d(0, 157%, 0); }
+  59%, 76% { transform: translate3d(0, 163%, 0); }
+  84% { transform: translate3d(0, 84%, 0); }
+  91% { transform: translate3d(0, 22%, 0); }
+  96%, 100% { transform: translate3d(0, 0, 0); }
+}
 @keyframes a1 {
-  0% { transform: translate3d(8%, 10%, 0); opacity: 0; }
-  4% { opacity: 1; }
-  12% { transform: translate3d(22%, 28%, 0); }
-  18% { transform: translate3d(16%, 62%, 0); }
-  36% { transform: translate3d(16%, 62%, 0); opacity: 1; }
-  44% { opacity: 0; }
-  100% { transform: translate3d(8%, 10%, 0); opacity: 0; }
+  0% { transform: translate3d(10%, 6%, 0); opacity: 0; }
+  5% { opacity: 1; }
+  10%, 90% { transform: translate3d(14%, 28%, 0); opacity: 1; }
+  97%, 100% { transform: translate3d(10%, 6%, 0); opacity: 0; }
 }
 @keyframes a2 {
-  0%, 10% { transform: translate3d(38%, 8%, 0); opacity: 0; }
-  14% { opacity: 1; }
-  24% { transform: translate3d(40%, 30%, 0); }
-  30% { transform: translate3d(44%, 58%, 0); }
-  50% { transform: translate3d(44%, 58%, 0); opacity: 1; }
-  58% { opacity: 0; }
-  100% { transform: translate3d(38%, 8%, 0); opacity: 0; }
+  0%, 8% { transform: translate3d(30%, 6%, 0); opacity: 0; }
+  12% { opacity: 1; }
+  16%, 90% { transform: translate3d(46%, 26%, 0); opacity: 1; }
+  97%, 100% { transform: translate3d(30%, 6%, 0); opacity: 0; }
 }
 @keyframes a3 {
-  0%, 22% { transform: translate3d(78%, 12%, 0); opacity: 0; }
-  26% { opacity: 1; }
-  36% { transform: translate3d(70%, 34%, 0); }
-  42% { transform: translate3d(70%, 64%, 0); }
-  62% { transform: translate3d(70%, 64%, 0); opacity: 1; }
-  70% { opacity: 0; }
-  100% { transform: translate3d(78%, 12%, 0); opacity: 0; }
+  0%, 14% { transform: translate3d(88%, 8%, 0); opacity: 0; }
+  18% { opacity: 1; }
+  22%, 90% { transform: translate3d(72%, 30%, 0); opacity: 1; }
+  97%, 100% { transform: translate3d(88%, 8%, 0); opacity: 0; }
 }
 @keyframes a4 {
-  0%, 36% { transform: translate3d(18%, 16%, 0); opacity: 0; }
-  40% { opacity: 1; }
-  50% { transform: translate3d(36%, 40%, 0); }
-  56% { transform: translate3d(50%, 72%, 0); }
-  74% { transform: translate3d(50%, 72%, 0); opacity: 1; }
-  82% { opacity: 0; }
-  100% { transform: translate3d(18%, 16%, 0); opacity: 0; }
+  0%, 32% { transform: translate3d(8%, 36%, 0); opacity: 0; }
+  36% { opacity: 1; }
+  42%, 84% { transform: translate3d(16%, 54%, 0); opacity: 1; }
+  92%, 100% { transform: translate3d(8%, 36%, 0); opacity: 0; }
 }
 @keyframes a5 {
-  0%, 50% { transform: translate3d(88%, 14%, 0); opacity: 0; }
-  54% { opacity: 1; }
-  64% { transform: translate3d(80%, 28%, 0); }
-  70% { transform: translate3d(78%, 56%, 0); }
-  86% { transform: translate3d(78%, 56%, 0); opacity: 1; }
-  94% { opacity: 0; }
-  100% { transform: translate3d(88%, 14%, 0); opacity: 0; }
+  0%, 56% { transform: translate3d(8%, 62%, 0); opacity: 0; }
+  60% { opacity: 1; }
+  66%, 82% { transform: translate3d(16%, 84%, 0); opacity: 1; }
+  90%, 100% { transform: translate3d(8%, 62%, 0); opacity: 0; }
 }
-@keyframes dim0 {
-  0%, 16% { opacity: 0.45; }
-  22%, 92% { opacity: 0; }
-  100% { opacity: 0.45; }
-}
-@keyframes dim1 {
-  0%, 28% { opacity: 0.45; }
-  34%, 92% { opacity: 0; }
-  100% { opacity: 0.45; }
-}
-@keyframes dim2 {
-  0%, 40% { opacity: 0.45; }
-  46%, 92% { opacity: 0; }
-  100% { opacity: 0.45; }
-}
-@keyframes ring0 {
-  0%, 16% { opacity: 0; }
-  20%, 90% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes ring1 {
-  0%, 28% { opacity: 0; }
-  32%, 90% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes ring2 {
-  0%, 40% { opacity: 0; }
-  44%, 90% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes toast1 {
-  0%, 16% { opacity: 0; }
-  18%, 28% { opacity: 1; }
-  32%, 100% { opacity: 0; }
-}
-@keyframes toast2 {
-  0%, 28% { opacity: 0; }
-  32%, 40% { opacity: 1; }
-  44%, 100% { opacity: 0; }
-}
-@keyframes toast3 {
-  0%, 40% { opacity: 0; }
-  44%, 54% { opacity: 1; }
-  58%, 100% { opacity: 0; }
-}
-@keyframes toast4 {
-  0%, 54% { opacity: 0; }
-  58%, 68% { opacity: 1; }
-  72%, 100% { opacity: 0; }
-}
-@keyframes toast5 {
-  0%, 68% { opacity: 0; }
-  72%, 92% { opacity: 1; }
-  100% { opacity: 0; }
-}
+@keyframes rip1 { 0%, 9% { opacity: 0; transform: scale(0.2); } 12% { opacity: 0.9; transform: scale(1); } 20%, 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes rip2 { 0%, 15% { opacity: 0; transform: scale(0.2); } 18% { opacity: 0.9; transform: scale(1); } 26%, 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes rip3 { 0%, 21% { opacity: 0; transform: scale(0.2); } 24% { opacity: 0.9; transform: scale(1); } 32%, 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes rip4 { 0%, 40% { opacity: 0; transform: scale(0.2); } 43% { opacity: 0.9; transform: scale(1); } 52%, 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes rip5 { 0%, 64% { opacity: 0; transform: scale(0.2); } 67% { opacity: 0.9; transform: scale(1); } 76%, 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes ring0 { 0%, 8% { opacity: 0; } 12%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes ring1 { 0%, 14% { opacity: 0; } 18%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes ring2 { 0%, 20% { opacity: 0; } 24%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes ring3 { 0%, 38% { opacity: 0; } 44%, 84% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes ring4 { 0%, 62% { opacity: 0; } 68%, 82% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes toast1 { 0%, 8% { opacity: 0; } 11%, 15% { opacity: 1; } 18%, 100% { opacity: 0; } }
+@keyframes toast2 { 0%, 14% { opacity: 0; } 17%, 21% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes toast3 { 0%, 20% { opacity: 0; } 24%, 40% { opacity: 1; } 44%, 100% { opacity: 0; } }
+@keyframes toast4 { 0%, 40% { opacity: 0; } 44%, 62% { opacity: 1; } 66%, 100% { opacity: 0; } }
+@keyframes toast5 { 0%, 62% { opacity: 0; } 66%, 84% { opacity: 1; } 90%, 100% { opacity: 0; } }
 
 @media (max-width: 767px) {
+  .demo-section { padding-top: 3.25rem; padding-bottom: 0.5rem; }
   .library-frame {
-    width: min(86%, calc((min(620px, 68vh) - 62px) * 474 / 1188));
+    width: min(86%, 230px);
+    margin-top: 12px;
   }
-  .library-stage { aspect-ratio: 474 / 1188; }
-  .dim,
-  .win {
+  .library-stage {
+    aspect-ratio: auto;
+    height: 480px;
+  }
+  .library-scroll .shot-desk { display: none; }
+  .library-scroll .shot-mobile { display: block; }
+  .desk-only { display: none; }
+  .toast-line.t3 { opacity: 0; }
+  .toast-line.t1 { opacity: 1; }
+  .win-c1 .ring, .win-c2 .ring, .win-c1 .library-badge, .win-c2 .library-badge { opacity: 0; }
+  .win-c0 .ring, .win-c0 .library-badge { opacity: 1; }
+  .a2, .a3 { opacity: 0; }
+  .a1 { transform: translate3d(22%, 16%, 0); }
+  .library-toast { font-size: 10px; }
+  .library-url { font-size: 10px; }
+  .agent-tag { font-size: 10px; }
+  .dim, .win {
     left: var(--ml);
     top: var(--mt);
     width: var(--mw);
     height: var(--mh);
   }
-  .shot-desk { display: none; }
-  .shot-mobile { display: block; }
-  .desk-only { display: none; }
-  .toast-line.t5 { opacity: 0; }
-  .toast-line.t3 { opacity: 1; }
-  .a1 { transform: translate3d(16%, 24%, 0); }
-  .a2 { transform: translate3d(18%, 68%, 0); }
-  .a3 { transform: translate3d(24%, 36%, 0); }
-  .agent-tag { font-size: 10px; }
+  .library-frame[data-armed="true"] .library-scroll { animation-name: sheetm; }
+  .library-frame[data-armed="true"] .library-thumb { animation-name: thumbm; }
   .library-frame[data-armed="true"] .a1 { animation-name: a1m; }
   .library-frame[data-armed="true"] .a2 { animation-name: a2m; }
   .library-frame[data-armed="true"] .a3 { animation-name: a3m; }
-  .library-frame[data-armed="true"] .a1 .pin { animation-name: press1m; }
-  .library-frame[data-armed="true"] .a2 .pin { animation-name: press2m; }
-  .library-frame[data-armed="true"] .a3 .pin { animation-name: press3m; }
   .library-frame[data-armed="true"] .a1 .ripple { animation-name: rip1m; }
   .library-frame[data-armed="true"] .a2 .ripple { animation-name: rip2m; }
   .library-frame[data-armed="true"] .a3 .ripple { animation-name: rip3m; }
+  .library-frame[data-armed="true"] .win-c0 .ring,
+  .library-frame[data-armed="true"] .win-c0 .library-badge { animation-name: ring0m; }
+  .library-frame[data-armed="true"] .win-c3 .ring,
+  .library-frame[data-armed="true"] .win-c3 .library-badge { animation-name: ring3m; }
+  .library-frame[data-armed="true"] .win-c4 .ring,
+  .library-frame[data-armed="true"] .win-c4 .library-badge { animation-name: ring4m; }
+  .library-frame[data-armed="true"] .t1 { animation-name: toast1m; }
+  .library-frame[data-armed="true"] .t2 { animation-name: toast2m; }
   .library-frame[data-armed="true"] .t3 { animation-name: toast3m; }
   .library-frame[data-armed="true"] .t4,
   .library-frame[data-armed="true"] .t5 { animation: none; opacity: 0; }
-  .library-url { font-size: 10px; }
-  .library-toast { font-size: 10px; }
+}
+@keyframes sheetm {
+  0%, 24% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(0, -18%, 0); }
+  36%, 52% { transform: translate3d(0, -28%, 0); }
+  58% { transform: translate3d(0, -38%, 0); }
+  64%, 80% { transform: translate3d(0, -42%, 0); }
+  90% { transform: translate3d(0, -12%, 0); }
+  96%, 100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes thumbm {
+  0%, 24% { transform: translate3d(0, 0, 0); }
+  36%, 52% { transform: translate3d(0, 70%, 0); }
+  64%, 80% { transform: translate3d(0, 150%, 0); }
+  96%, 100% { transform: translate3d(0, 0, 0); }
 }
 @keyframes a1m {
-  0% { transform: translate3d(10%, 8%, 0); opacity: 0; }
-  5% { opacity: 1; }
-  16% { transform: translate3d(16%, 24%, 0); }
-  40% { transform: translate3d(16%, 24%, 0); opacity: 1; }
-  48% { opacity: 0; }
-  100% { transform: translate3d(10%, 8%, 0); opacity: 0; }
+  0% { transform: translate3d(12%, 4%, 0); opacity: 0; }
+  6% { opacity: 1; }
+  12%, 88% { transform: translate3d(22%, 16%, 0); opacity: 1; }
+  96%, 100% { opacity: 0; }
 }
 @keyframes a2m {
-  0%, 18% { transform: translate3d(12%, 48%, 0); opacity: 0; }
-  24% { opacity: 1; }
-  36% { transform: translate3d(18%, 68%, 0); }
-  62% { transform: translate3d(18%, 68%, 0); opacity: 1; }
-  72% { opacity: 0; }
-  100% { transform: translate3d(12%, 48%, 0); opacity: 0; }
+  0%, 28% { transform: translate3d(12%, 28%, 0); opacity: 0; }
+  34% { opacity: 1; }
+  42%, 78% { transform: translate3d(22%, 46%, 0); opacity: 1; }
+  88%, 100% { opacity: 0; }
 }
 @keyframes a3m {
-  0%, 40% { transform: translate3d(30%, 12%, 0); opacity: 0; }
-  46% { opacity: 1; }
-  58% { transform: translate3d(24%, 36%, 0); }
-  82% { transform: translate3d(24%, 36%, 0); opacity: 1; }
-  92% { opacity: 0; }
-  100% { transform: translate3d(30%, 12%, 0); opacity: 0; }
+  0%, 56% { transform: translate3d(14%, 58%, 0); opacity: 0; }
+  62% { opacity: 1; }
+  70%, 84% { transform: translate3d(22%, 80%, 0); opacity: 1; }
+  92%, 100% { opacity: 0; }
 }
-@keyframes press1m { 0%, 15% { transform: none; } 17% { transform: scale(0.84); } 22%, 100% { transform: none; } }
-@keyframes press2m { 0%, 35% { transform: none; } 37% { transform: scale(0.84); } 42%, 100% { transform: none; } }
-@keyframes press3m { 0%, 57% { transform: none; } 59% { transform: scale(0.84); } 64%, 100% { transform: none; } }
-@keyframes rip1m { 0%, 15% { opacity: 0; transform: scale(0.2); } 18% { opacity: 0.9; transform: scale(1); } 30%, 100% { opacity: 0; transform: scale(2.4); } }
-@keyframes rip2m { 0%, 35% { opacity: 0; transform: scale(0.2); } 38% { opacity: 0.9; transform: scale(1); } 50%, 100% { opacity: 0; transform: scale(2.4); } }
-@keyframes rip3m { 0%, 57% { opacity: 0; transform: scale(0.2); } 60% { opacity: 0.9; transform: scale(1); } 72%, 100% { opacity: 0; transform: scale(2.4); } }
-@keyframes toast3m {
-  0%, 54% { opacity: 0; }
-  58%, 90% { opacity: 1; }
-  100% { opacity: 0; }
-}
+@keyframes rip1m { 0%, 10% { opacity: 0; transform: scale(0.2); } 14% { opacity: 0.9; transform: scale(1); } 24%, 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes rip2m { 0%, 40% { opacity: 0; transform: scale(0.2); } 44% { opacity: 0.9; transform: scale(1); } 54%, 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes rip3m { 0%, 68% { opacity: 0; transform: scale(0.2); } 72% { opacity: 0.9; transform: scale(1); } 82%, 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes ring0m { 0%, 10% { opacity: 0; } 14%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes ring3m { 0%, 40% { opacity: 0; } 46%, 80% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes ring4m { 0%, 68% { opacity: 0; } 74%, 84% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes toast1m { 0%, 10% { opacity: 0; } 14%, 40% { opacity: 1; } 46%, 100% { opacity: 0; } }
+@keyframes toast2m { 0%, 42% { opacity: 0; } 46%, 68% { opacity: 1; } 74%, 100% { opacity: 0; } }
+@keyframes toast3m { 0%, 70% { opacity: 0; } 74%, 86% { opacity: 1; } 92%, 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .library-frame[data-armed="true"] .library-scroll,
+  .library-frame[data-armed="true"] .library-thumb,
   .library-frame[data-armed="true"] .agent,
-  .library-frame[data-armed="true"] .pin,
   .library-frame[data-armed="true"] .ripple,
-  .library-frame[data-armed="true"] .dim,
   .library-frame[data-armed="true"] .ring,
   .library-frame[data-armed="true"] .library-badge,
   .library-frame[data-armed="true"] .toast-line {

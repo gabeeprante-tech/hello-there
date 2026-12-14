@@ -241,7 +241,11 @@ export function LandingPage({
           </div>
         </section>
 
-        <section id="demo" ref={demoRef} className="page-x scroll-mt-16 pb-10 pt-16 md:pb-14">
+        <section
+          id="demo"
+          ref={demoRef}
+          className="demo-section page-x scroll-mt-16 pb-10 pt-16 md:pb-14"
+        >
           <div className="mx-auto w-full max-w-[960px]">
             <p className="type-eyebrow mb-3 text-center">Demonstração</p>
             <h2 className="demo-title mx-auto max-w-[22ch] text-center">
