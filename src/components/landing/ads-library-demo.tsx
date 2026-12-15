@@ -17,10 +17,23 @@ function paintReels(root: HTMLElement | null, value: number, width: number) {
   if (!root) return;
   const text = String(Math.max(0, value)).padStart(width, "0").slice(-width);
   const cols = root.querySelectorAll<HTMLElement>("[data-col]");
+  let seen = false;
   cols.forEach((col, index) => {
     const digit = text[index] ?? "0";
     col.style.transform = `translate3d(0, ${-Number(digit) * 10}%, 0)`;
+    const reel = col.closest(".reel");
+    const leading = !seen && digit === "0" && index < cols.length - 1;
+    if (!leading) seen = true;
+    if (reel instanceof HTMLElement) reel.toggleAttribute("data-blank", leading);
   });
+  const dot = root.querySelector("[data-dot]");
+  if (dot instanceof HTMLElement) {
+    const after = Number(dot.dataset["after"] ?? "-1");
+    const hide = [...cols]
+      .slice(0, after + 1)
+      .every((col) => col.closest(".reel")?.hasAttribute("data-blank"));
+    dot.toggleAttribute("data-blank", hide);
+  }
 }
 
 function Reels({
@@ -47,7 +60,11 @@ function Reels({
               ))}
             </span>
           </span>
-          {dotAfter === index ? <span className="reel-dot">.</span> : null}
+          {dotAfter === index ? (
+            <span className="reel-dot" data-dot data-after={index}>
+              .
+            </span>
+          ) : null}
         </span>
       ))}
     </span>
@@ -337,13 +354,14 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
           <Reels digits="8" reelRef={winsRef} />
           <span aria-hidden="true"> escaladas</span>
           <span className="hud-sep" aria-hidden="true">
-            {" "}
-            · em{" "}
+            {" · em "}
           </span>
-          <Reels digits="4" reelRef={timeWholeRef} />
-          <span aria-hidden="true">,</span>
-          <Reels digits="2" reelRef={timeFracRef} />
-          <span aria-hidden="true">s</span>
+          <span className="hud-time" aria-hidden="true">
+            <Reels digits="4" reelRef={timeWholeRef} />
+            {","}
+            <Reels digits="2" reelRef={timeFracRef} />
+            {"s"}
+          </span>
         </div>
         <div className="library-stage">
           <div className="library-scroll">

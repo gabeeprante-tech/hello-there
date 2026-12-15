@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 
@@ -163,6 +170,29 @@ export function LandingPage({
     return () => observer.disconnect();
   }, []);
 
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nodes = [...document.querySelectorAll<HTMLElement>(".reveal")];
+    const viewHeight = window.innerHeight;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-in");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.18 },
+    );
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      if (rect.top < viewHeight * 0.92 && rect.bottom > 0) node.classList.add("is-in");
+      else observer.observe(node);
+    }
+    document.documentElement.dataset["motion"] = "on";
+    return () => observer.disconnect();
+  }, []);
+
   const value = draft ?? view.typed;
   const showCaret = draft == null && view.caret;
 
@@ -202,7 +232,7 @@ export function LandingPage({
       <div className="page-mesh" aria-hidden="true" />
       <TopNav />
       <main className="relative z-[1]">
-        <section className="relative md:h-svh">
+        <section className="hero-screen relative md:h-svh">
           <Aurora />
           <div className="relative z-10 flex flex-col items-center page-x pb-2 pt-20 text-center md:h-full md:justify-center md:pb-6 md:pt-16">
             <p className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-hairline bg-surface-1/75 px-3 py-2 type-eyebrow backdrop-blur">
