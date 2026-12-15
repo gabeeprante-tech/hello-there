@@ -4,6 +4,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
 import { BRAND_NAME } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  authCallbackMessage,
+  authRedirectUrl,
+  isEmailConfirmation,
+  parseAuthCallback,
+  type AuthOtpType,
+} from "@/lib/auth-callback";
 import { nichoParam } from "@/lib/search";
 
 type AuthSearch = { nicho?: string; modo?: "criar" };
@@ -69,7 +76,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [pending, setPending] = useState<"google" | "email" | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [pending, setPending] = useState<"google" | "email" | "confirm" | null>(null);
 
   const afterLogin = useCallback(() => {
     return navigate({ to: "/app", search: nichoParam(search.nicho) });
@@ -79,11 +87,9 @@ function AuthPage() {
     setPending("google");
     setError(null);
     setInfo(null);
-    const next = new URL("/app", window.location.origin);
-    if (search.nicho) next.searchParams.set("nicho", search.nicho);
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: next.toString() },
+      options: { redirectTo: authRedirectUrl(window.location.origin, search.nicho) },
     });
     if (oauthError) {
       setPending(null);
@@ -97,11 +103,78 @@ function AuthPage() {
   }
 
   useEffect(() => {
+    const callback = parseAuthCallback(window.location.href);
     let alive = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!alive || !data.session) return;
-      void afterLogin();
-    });
+
+    const cleanAuthUrl = () => {
+      const url = new URL(window.location.href);
+      const nicho = url.searchParams.get("nicho");
+      url.hash = "";
+      url.search = "";
+      if (nicho) url.searchParams.set("nicho", nicho);
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+    };
+
+    void (async () => {
+      if (callback.kind === "error") {
+        cleanAuthUrl();
+        if (alive) setError(callback.message);
+        return;
+      }
+
+      let type: string | null = null;
+      let sessionError: string | null = null;
+      let hasSession = false;
+
+      if (callback.kind === "session") {
+        type = callback.type;
+        const { data, error: sessionFailure } = await supabase.auth.setSession({
+          access_token: callback.accessToken,
+          refresh_token: callback.refreshToken,
+        });
+        hasSession = Boolean(data.session);
+        sessionError = sessionFailure?.message ?? null;
+      } else if (callback.kind === "code") {
+        type = callback.type;
+        const { data, error: exchangeFailure } = await supabase.auth.exchangeCodeForSession(
+          callback.code,
+        );
+        hasSession = Boolean(data.session);
+        sessionError = exchangeFailure?.message ?? null;
+        if (!hasSession) {
+          const existing = await supabase.auth.getSession();
+          hasSession = Boolean(existing.data.session);
+          if (hasSession) sessionError = null;
+        }
+      } else if (callback.kind === "otp") {
+        type = callback.type;
+        const { data, error: otpFailure } = await supabase.auth.verifyOtp({
+          token_hash: callback.tokenHash,
+          type: callback.type satisfies AuthOtpType,
+        });
+        hasSession = Boolean(data.session);
+        sessionError = otpFailure?.message ?? null;
+      } else {
+        const { data } = await supabase.auth.getSession();
+        hasSession = Boolean(data.session);
+      }
+
+      if (!alive) return;
+      if (callback.kind !== "none") cleanAuthUrl();
+      if (!hasSession) {
+        if (sessionError) setError(authCallbackMessage(sessionError));
+        return;
+      }
+
+      if (isEmailConfirmation(type)) {
+        setConfirmed(true);
+        setPending("confirm");
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        if (!alive) return;
+      }
+      await afterLogin();
+    })();
+
     return () => {
       alive = false;
     };
@@ -123,7 +196,10 @@ function AuthPage() {
       await afterLogin();
       return;
     }
-    const { data, error: signError } = await supabase.auth.signUp(credentials);
+    const { data, error: signError } = await supabase.auth.signUp({
+      ...credentials,
+      options: { emailRedirectTo: authRedirectUrl(window.location.origin, search.nicho) },
+    });
     setPending(null);
     if (signError) {
       setError(authMessage(signError.message));
@@ -144,11 +220,15 @@ function AuthPage() {
       </header>
       <main className="relative z-10 flex min-h-[calc(100svh-4.5rem)] items-center justify-center page-x py-10">
         <div className="auth-card w-full max-w-[400px] rounded-xl border border-hairline bg-surface-1 px-6 py-10 shadow-card md:px-8">
-          <h1 className="type-h1 text-center">Entrar no {BRAND_NAME}</h1>
+          <h1 className="type-h1 text-center">
+            {confirmed ? "E-mail confirmado" : `Entrar no ${BRAND_NAME}`}
+          </h1>
           <p className="mt-3 text-center text-base text-fg-secondary">
-            {mode === "entrar"
-              ? "A lista completa abre depois do login."
-              : "Crie sua conta para ver todas as ofertas."}
+            {confirmed
+              ? "Sua conta está pronta. Abrindo as ofertas…"
+              : mode === "entrar"
+                ? "A lista completa abre depois do login."
+                : "Crie sua conta para ver todas as ofertas."}
           </p>
           <button
             type="button"
