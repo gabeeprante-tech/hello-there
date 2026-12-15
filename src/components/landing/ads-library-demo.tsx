@@ -62,7 +62,7 @@ function Reels({
           </span>
           {dotAfter === index ? (
             <span className="reel-dot" data-dot data-after={index}>
-              .
+              {"."}
             </span>
           ) : null}
         </span>
@@ -321,7 +321,11 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
   }, [live]);
 
   return (
-    <div className="demo-live">
+    <div
+      className="demo-live"
+      data-armed={armed ? "true" : "false"}
+      data-live={live ? "true" : "false"}
+    >
       <div className="frame-glow" aria-hidden="true" />
       <figure
         ref={frameRef}
@@ -378,7 +382,7 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
             <div
               key={chip.name}
               className={`lock lock-${index} slot-${index % 3}`}
-              style={{ color: chip.color }}
+              style={{ color: chip.color, "--badge": chip.color } as CSSProperties}
             >
               <span className="ring" />
               <span className="library-badge">Scaled · {chip.n} ads</span>
@@ -412,8 +416,6 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
               {
                 color: agent.color,
                 "--i": index,
-                "--out-x": index % 2 === 0 ? "-18%" : "112%",
-                "--out-y": `${12 + (index % 5) * 14}%`,
                 "--x0": agent.x0,
                 "--y0": agent.y0,
                 "--x1": agent.x1,

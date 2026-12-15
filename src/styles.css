@@ -705,7 +705,7 @@
   bottom: 8px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: currentColor;
+  background: var(--badge, #e8b15a);
   color: #16130f;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -729,6 +729,12 @@
   z-index: 4;
   color: var(--c, #f0c36a);
   transform: translate3d(var(--x1), var(--y1), 0);
+  --out-x: 112%;
+  --out-y: 18%;
+}
+.agent:nth-child(odd) {
+  --out-x: -18%;
+  --out-y: 30%;
 }
 .agent svg { position: absolute; left: 0; top: 0; width: 14px; height: 14px; }
 .dot {
@@ -874,7 +880,7 @@
   animation: veil 9.5s linear infinite;
   animation-play-state: paused;
 }
-.library-frame[data-armed="true"] .agent {
+.demo-live[data-armed="true"] .agent {
   animation: dart 9.5s cubic-bezier(0.05, 0.75, 0.2, 1) infinite;
   animation-delay: calc(var(--i) * -0.41s);
   animation-play-state: paused;
@@ -891,7 +897,7 @@
 .library-frame[data-armed="true"][data-live="true"] .library-thumb,
 .library-frame[data-armed="true"][data-live="true"] .veil,
 .library-frame[data-armed="true"][data-live="true"] .streak,
-.library-frame[data-armed="true"][data-live="true"] .agent,
+.demo-live[data-armed="true"][data-live="true"] .agent,
 .library-frame[data-live="true"] .chip {
   animation-play-state: running;
 }
@@ -1029,8 +1035,21 @@
   font-variant-numeric: tabular-nums;
 }
 .hud-snap .reel-col { transition: none; }
-.reels { color: #f0c36a; font-weight: 600; }
-.reel-dot { color: #f0c36a; font-weight: 600; }
+.reels {
+  display: inline-flex;
+  align-items: flex-end;
+  color: #f0c36a;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.reel-dot {
+  color: #f0c36a;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: 1;
+  align-self: flex-end;
+}
 .reel[data-blank],
 .reel-dot[data-blank] {
   display: none;
@@ -1045,8 +1064,8 @@
 @media (max-width: 767px) {
   .demo-section { padding-bottom: 80px; overflow-x: clip; }
   .agent-field { left: -20px; right: -20px; }
-  .agent:nth-child(odd) { --out-x: -42%; }
-  .agent:nth-child(even) { --out-x: 132%; }
+  .agent:nth-child(odd) { --out-x: -46%; --out-y: 24%; }
+  .agent:nth-child(even) { --out-x: 136%; --out-y: 62%; }
   .library-frame { width: 100%; margin-top: 10px; }
   .library-stage { aspect-ratio: auto; height: 320px; }
   .hud { font-size: 10px; gap: 4px; }
@@ -1074,6 +1093,7 @@
   .library-frame[data-armed="true"] .library-thumb,
   .library-frame[data-armed="true"] .veil,
   .library-frame[data-armed="true"] .streak,
+  .demo-live[data-armed="true"] .agent,
   .library-frame[data-armed="true"] .agent,
   .scanline,
   .tick {
