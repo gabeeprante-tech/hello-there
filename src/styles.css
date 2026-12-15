@@ -1003,19 +1003,24 @@
   display: inline-block;
   height: 1em;
   width: 0.62em;
-  overflow: hidden;
-  vertical-align: -0.12em;
+  overflow: clip;
+  line-height: 1;
+  vertical-align: bottom;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 .reel-col {
-  display: flex;
-  flex-direction: column;
+  display: block;
   height: 10em;
-  transition: transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  line-height: 1;
+  transition: transform 45ms linear;
 }
 .reel-col span {
+  display: block;
   height: 1em;
-  line-height: 1em;
+  line-height: 1;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .hud-snap .reel-col { transition: none; }
 .reels { color: #f0c36a; font-weight: 600; }
@@ -1114,7 +1119,11 @@
   border-bottom: 1px solid var(--hairline);
 }
 .site-header[data-scrolled="true"] .nav-bar { height: 3.25rem; }
-.hero-word { display: inline-block; }
+.hero-word {
+  display: inline-block;
+  margin-right: 0.25em;
+}
+.hero-word[data-last="true"] { margin-right: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-word {
     animation: hero-in 640ms cubic-bezier(0.2, 0.7, 0.2, 1) both;

@@ -213,13 +213,12 @@ export function LandingPage({
               <span>Ao vivo · Biblioteca de Anúncios da Meta</span>
             </p>
             <h1 className="type-display hero-title mt-5 w-full max-w-[1120px] text-fg md:mt-6">
-              {BRAND_TAGLINE.split(" ").map((word, index) => (
-                <span
-                  key={`${word}-${index}`}
-                  className="hero-word"
-                  style={{ "--i": index } as CSSProperties}
-                >
-                  {word}{" "}
+              {BRAND_TAGLINE.split(" ").map((word, index, words) => (
+                <span key={`${word}-${index}`}>
+                  <span className="hero-word" style={{ "--i": index } as CSSProperties}>
+                    {word}
+                  </span>
+                  {index < words.length - 1 ? " " : null}
                 </span>
               ))}
             </h1>
