@@ -68,10 +68,8 @@ export function LandingPage({
   const [view, setView] = useState<DemoView>(() => finalView(initialNiche));
   const [draft, setDraft] = useState<string | null>(null);
   const [motionOn, setMotionOn] = useState(false);
-  const [docked, setDocked] = useState(false);
-  const [demoInView, setDemoInView] = useState(false);
+  const [pastDemo, setPastDemo] = useState(false);
   const tokenRef = useRef(0);
-  const heroComposerRef = useRef<HTMLDivElement>(null);
   const demoRef = useRef<HTMLElement>(null);
   const runRef = useRef(data.run);
   const samplesRef = useRef(data.samples);
@@ -146,28 +144,16 @@ export function LandingPage({
   }, [initialNiche, play, record]);
 
   useEffect(() => {
-    const el = heroComposerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry) return;
-      setDocked(!entry.isIntersecting && entry.boundingClientRect.top < 80);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
     const el = demoRef.current;
     if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        setDemoInView(entry.isIntersecting);
-      },
-      { rootMargin: "0px 0px -120px 0px", threshold: 0 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    const update = () => setPastDemo(el.getBoundingClientRect().bottom < 1);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -232,33 +218,33 @@ export function LandingPage({
       <div className="page-mesh" aria-hidden="true" />
       <TopNav />
       <main className="relative z-[1]">
-        <section className="hero-screen relative md:h-svh">
+        <section className="hero-screen relative min-h-svh md:h-svh">
           <Aurora />
-          <div className="relative z-10 flex flex-col items-center page-x pb-2 pt-20 text-center md:h-full md:justify-center md:pb-6 md:pt-16">
-            <p className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-hairline bg-surface-1/75 px-3 py-2 type-eyebrow backdrop-blur">
+          <div className="hero-copy relative z-10 flex flex-col items-center page-x text-center md:h-full md:justify-center md:pb-6 md:pt-16">
+            <p className="live-pill">
               <span
                 className="live-dot size-1.5 shrink-0 rounded-full bg-accent"
                 aria-hidden="true"
               />
-              <span>Ao vivo · Biblioteca de Anúncios da Meta</span>
+              <span className="md:hidden">Ao vivo · Ads da Meta</span>
+              <span className="hidden md:inline">Ao vivo · Biblioteca de Anúncios da Meta</span>
             </p>
-            <h1 className="type-display hero-title mt-5 w-full max-w-[1120px] text-fg md:mt-6">
+            <h1 className="type-display hero-title w-full max-w-[1120px] text-fg md:mt-6">
               {BRAND_TAGLINE.split(" ").map((word, index, words) => (
-                <span key={`${word}-${index}`}>
-                  <span className="hero-word" style={{ "--i": index } as CSSProperties}>
-                    {word}
-                  </span>
-                  {index < words.length - 1 ? " " : null}
+                <span
+                  key={`${word}-${index}`}
+                  className="hero-word"
+                  style={{ "--i": index } as CSSProperties}
+                >
+                  {word}
+                  {index < words.length - 1 ? "\u00A0" : ""}
                 </span>
               ))}
             </h1>
-            <p className="hero-sub mx-auto mt-4 max-w-[600px] type-body-lg text-fg-secondary md:mt-5">
+            <p className="hero-sub mx-auto max-w-[600px] type-body-lg text-fg-secondary md:mt-5">
               {BRAND_DESCRIPTION}
             </p>
-            <div
-              ref={heroComposerRef}
-              className="composer-stage composer-live mt-6 w-full max-w-[720px] md:mt-10"
-            >
+            <div className="hero-composer composer-stage composer-live w-full max-w-[720px] md:mt-10">
               <div className="aurora-core" />
               <Composer
                 value={value}
@@ -273,16 +259,14 @@ export function LandingPage({
                 onStop={() => takeOver()}
               />
             </div>
-            <div className="mt-4 w-full max-w-[720px]">
-              <SuggestionChips active={view.niche} onSelect={onChip} />
-            </div>
+            <SuggestionChips className="hero-chips md:mt-4" active={view.niche} onSelect={onChip} />
           </div>
         </section>
 
         <section
           id="demo"
           ref={demoRef}
-          className="demo-section reveal page-x scroll-mt-16 pb-10 pt-16 md:pb-14"
+          className="demo-section reveal page-x scroll-mt-20 pb-16 pt-16 md:pb-14 md:pt-20"
         >
           <div className="mx-auto w-full max-w-[960px]">
             <p className="type-eyebrow mb-3 text-center">Demonstração</p>
@@ -314,7 +298,7 @@ export function LandingPage({
 
       <div
         className="dock-panel fixed inset-x-0 z-40 px-4 bottom-[calc(12px+env(safe-area-inset-bottom)+var(--kb,0px))] md:bottom-[calc(24px+var(--kb,0px))] md:px-8"
-        data-show={docked && !demoInView ? "true" : "false"}
+        data-show={pastDemo ? "true" : "false"}
       >
         <div className="pointer-events-none absolute inset-x-0 -top-16 h-16 bg-gradient-to-t from-bg to-transparent" />
         <div className="composer-stage relative mx-auto w-full max-w-[720px]">

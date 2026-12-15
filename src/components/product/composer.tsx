@@ -143,7 +143,7 @@ export function SuggestionChips({
 }) {
   return (
     <div className={cn("chips-scroll w-full max-w-full", plain && "chips-plain", className)}>
-      <div className="flex w-max gap-2 md:w-full md:flex-wrap md:justify-center">
+      <div className="chip-row flex w-max gap-2 md:w-full md:flex-wrap md:justify-center">
         {niches.map((niche) => {
           const isActive =
             active != null &&
