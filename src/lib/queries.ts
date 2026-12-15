@@ -16,7 +16,9 @@ export const latestRunQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("runs")
-      .select("id, run_date, niches, advertisers_analyzed, offers_count, days_collected, total_active_ads")
+      .select(
+        "id, run_date, niches, advertisers_analyzed, offers_count, days_collected, total_active_ads",
+      )
       .order("run_date", { ascending: false })
       .limit(1)
       .maybeSingle();

@@ -1,18 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
-import type { OfferCardData, RunSummary } from "@/lib/offers";
+import { toNicheCounts, type OfferCardData, type RunSummary } from "@/lib/offers";
 
 export type LandingData = { run: RunSummary | null; samples: OfferCardData[] };
-
-function toCounts(value: unknown): Record<string, number> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const counts: Record<string, number> = {};
-  for (const [name, count] of Object.entries(value)) {
-    if (typeof count === "number" && Number.isFinite(count)) counts[name] = count;
-  }
-  return Object.keys(counts).length > 0 ? counts : null;
-}
 
 /** Signed-out read: the latest run and its public sample offers, as any visitor sees them. */
 export async function fetchLandingData(): Promise<LandingData> {
@@ -55,7 +46,7 @@ export async function fetchLandingData(): Promise<LandingData> {
   if (samplesError) throw new Error(`offers: ${samplesError.message}`);
 
   return {
-    run: { ...run, niche_counts: toCounts(run.niche_counts) },
+    run: { ...run, niche_counts: toNicheCounts(run.niche_counts) },
     samples: samples ?? [],
   };
 }

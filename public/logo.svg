@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 40" fill="none">
+  <rect width="40" height="40" rx="10" fill="#111113"/>
+  <path d="M10 30 V14.5 L20 23 30 14.5 V30" stroke="#5B8CFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="52" y="27" fill="#F5F5F7" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="560" letter-spacing="-0.6">Minely</text>
+</svg>
