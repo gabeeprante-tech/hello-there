@@ -31,15 +31,28 @@ export function StatTile({ value, label }: { value: number; label: string }) {
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / 800);
-      const eased = 1 - (1 - t) ** 3;
-      el.textContent = formatInt(Math.round(value * eased));
-      if (t < 1) frame = requestAnimationFrame(tick);
+    let started = false;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || started) return;
+        started = true;
+        const start = performance.now();
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / 700);
+          const eased = 1 - (1 - t) ** 3;
+          el.textContent = formatInt(Math.round(value * eased));
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        el.textContent = formatInt(0);
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
   }, [value]);
 
   return (

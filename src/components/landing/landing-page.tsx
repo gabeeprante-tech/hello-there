@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 
@@ -133,7 +133,7 @@ export function LandingPage({
     const seen = tokenRef.current;
     const timer = window.setTimeout(() => {
       if (tokenRef.current !== seen) return;
-      void play(initialNiche, record);
+      void play(initialNiche, record || true);
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [initialNiche, play, record]);
@@ -198,9 +198,10 @@ export function LandingPage({
   }
 
   return (
-    <div className="min-h-svh bg-bg text-fg">
+    <div className="page-shell min-h-svh bg-bg text-fg">
+      <div className="page-mesh" aria-hidden="true" />
       <TopNav />
-      <main>
+      <main className="relative z-[1]">
         <section className="relative md:h-svh">
           <Aurora />
           <div className="relative z-10 flex flex-col items-center page-x pb-2 pt-20 text-center md:h-full md:justify-center md:pb-6 md:pt-16">
@@ -211,15 +212,23 @@ export function LandingPage({
               />
               <span>Ao vivo · Biblioteca de Anúncios da Meta</span>
             </p>
-            <h1 className="type-display mt-5 w-full max-w-[1120px] text-fg md:mt-6">
-              {BRAND_TAGLINE}
+            <h1 className="type-display hero-title mt-5 w-full max-w-[1120px] text-fg md:mt-6">
+              {BRAND_TAGLINE.split(" ").map((word, index) => (
+                <span
+                  key={`${word}-${index}`}
+                  className="hero-word"
+                  style={{ "--i": index } as CSSProperties}
+                >
+                  {word}{" "}
+                </span>
+              ))}
             </h1>
-            <p className="mx-auto mt-4 max-w-[600px] type-body-lg text-fg-secondary md:mt-5">
+            <p className="hero-sub mx-auto mt-4 max-w-[600px] type-body-lg text-fg-secondary md:mt-5">
               {BRAND_DESCRIPTION}
             </p>
             <div
               ref={heroComposerRef}
-              className="composer-stage mt-6 w-full max-w-[720px] md:mt-10"
+              className="composer-stage composer-live mt-6 w-full max-w-[720px] md:mt-10"
             >
               <div className="aurora-core" />
               <Composer
@@ -244,7 +253,7 @@ export function LandingPage({
         <section
           id="demo"
           ref={demoRef}
-          className="demo-section page-x scroll-mt-16 pb-10 pt-16 md:pb-14"
+          className="demo-section reveal page-x scroll-mt-16 pb-10 pt-16 md:pb-14"
         >
           <div className="mx-auto w-full max-w-[960px]">
             <p className="type-eyebrow mb-3 text-center">Demonstração</p>
@@ -313,10 +322,10 @@ function Stats({ run }: { run: LandingData["run"] }) {
   if (tiles.length === 0) return null;
 
   return (
-    <section className="section-y page-x" aria-label="Números da coleta">
+    <section className="section-y reveal page-x" aria-label="Números da coleta">
       <div
         className={cn(
-          "mx-auto grid max-w-[1120px] gap-x-6 gap-y-8",
+          "reveal-stagger mx-auto grid max-w-[1120px] gap-x-6 gap-y-8",
           tiles.length >= 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2",
         )}
       >
@@ -349,12 +358,12 @@ const STEPS = [
 
 function How() {
   return (
-    <section id="como-funciona" className="section-y page-x">
+    <section id="como-funciona" className="section-y reveal page-x">
       <div className="mx-auto max-w-[1120px]">
         <h2 className="type-h2 mx-auto max-w-[16ch] text-center md:max-w-none">
           Do anúncio ao ranking, feito pela IA.
         </h2>
-        <ol className="mt-16 grid gap-14 md:mt-24 md:grid-cols-3 md:gap-16">
+        <ol className="reveal-stagger mt-16 grid gap-14 md:mt-24 md:grid-cols-3 md:gap-16">
           {STEPS.map(([n, title, text]) => (
             <li key={n} className="min-w-0">
               <p className="type-num text-[40px] text-accent">{n}</p>
@@ -381,7 +390,7 @@ function RealResults({
   if (open.length === 0) return null;
 
   return (
-    <section id="resultados" className="section-y page-x">
+    <section id="resultados" className="section-y reveal page-x">
       <div className="mx-auto max-w-[760px]">
         <h2 className="type-h2 text-center">Ofertas reais, com data e fonte.</h2>
         {runDate && (
@@ -402,7 +411,7 @@ function RealResults({
               ))}
             </div>
             <div className="absolute inset-0 flex items-center justify-center">
-              <Link to="/auth" className={primaryClass}>
+              <Link to="/auth" className={cn(primaryClass, "cta-shine")}>
                 <Lock className="size-4" />
                 Ver lista completa
               </Link>
@@ -419,7 +428,7 @@ function Pricing() {
   const [done, setDone] = useState(false);
 
   return (
-    <section id="precos" className="section-y page-x">
+    <section id="precos" className="section-y reveal page-x">
       <div className="mx-auto max-w-[480px] rounded-xl border border-hairline bg-surface-1 px-6 py-12 text-center shadow-card md:px-10 md:py-16">
         <h2 className="type-h2">Em breve</h2>
         <p className="mt-4 text-base text-fg-secondary">Entre na lista de espera.</p>
@@ -446,7 +455,7 @@ function Pricing() {
               autoComplete="email"
               className="h-12 w-full rounded-full border border-hairline bg-bg px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
             />
-            <button type="submit" className={primaryClass}>
+            <button type="submit" className={cn(primaryClass, "cta-shine")}>
               Entre na lista de espera
             </button>
           </form>
@@ -486,22 +495,24 @@ function Faq({ run, known }: { run: LandingData["run"]; known: string[] }) {
   ];
 
   return (
-    <section id="faq" className="section-y page-x">
+    <section id="faq" className="section-y reveal page-x">
       <div className="mx-auto max-w-[720px]">
         <h2 className="type-h2 text-center">Perguntas frequentes</h2>
         <div className="mt-12 border-t border-hairline md:mt-16">
           {items.map((item) => (
-            <details key={item.q} className="group border-b border-hairline py-5">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-medium text-fg [&::-webkit-details-marker]:hidden">
+            <details key={item.q} className="faq-item group border-b border-hairline">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-medium text-fg [&::-webkit-details-marker]:hidden">
                 {item.q}
                 <span
-                  className="type-num text-fg-muted transition-transform group-open:rotate-45"
+                  className="type-num text-fg-muted transition-transform duration-300 group-open:rotate-45"
                   aria-hidden
                 >
                   +
                 </span>
               </summary>
-              <p className="mt-3 max-w-[62ch] text-base text-fg-secondary">{item.a}</p>
+              <div className="faq-body">
+                <p className="max-w-[62ch] pb-5 text-base text-fg-secondary">{item.a}</p>
+              </div>
             </details>
           ))}
         </div>
@@ -516,7 +527,7 @@ function FinalCta() {
       <Aurora size="sm" />
       <div className="relative mx-auto max-w-[760px] text-center">
         <h2 className="type-h2">Pare de adivinhar. Veja o que já está vendendo.</h2>
-        <Link to="/auth" search={{ modo: "criar" }} className={cn(primaryClass, "mt-10")}>
+        <Link to="/auth" search={{ modo: "criar" }} className={cn(primaryClass, "cta-shine mt-10")}>
           Criar conta grátis
         </Link>
       </div>

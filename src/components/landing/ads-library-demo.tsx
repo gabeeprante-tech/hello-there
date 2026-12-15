@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 /**
  * Real Meta Ads Library capture, 14 Dec 2026, US, "online course".
@@ -12,6 +12,47 @@ const ANALYSED_END = 12480;
 const TILES = 4;
 
 const numberFormat = new Intl.NumberFormat("pt-BR");
+
+function paintReels(root: HTMLElement | null, value: number, width: number) {
+  if (!root) return;
+  const text = String(Math.max(0, value)).padStart(width, "0").slice(-width);
+  const cols = root.querySelectorAll<HTMLElement>("[data-col]");
+  cols.forEach((col, index) => {
+    const digit = text[index] ?? "0";
+    col.style.transform = `translate3d(0, ${-Number(digit) * 10}%, 0)`;
+  });
+}
+
+function Reels({
+  digits,
+  reelRef,
+  dotAfter,
+}: {
+  digits: string;
+  reelRef: RefObject<HTMLElement | null>;
+  dotAfter?: number;
+}) {
+  return (
+    <span className="reels" ref={reelRef} aria-hidden="true">
+      {digits.split("").map((digit, index) => (
+        <span key={index} className="contents">
+          <span className="reel">
+            <span
+              className="reel-col"
+              data-col
+              style={{ transform: `translate3d(0, ${-Number(digit) * 10}%, 0)` }}
+            >
+              {"0123456789".split("").map((n) => (
+                <span key={n}>{n}</span>
+              ))}
+            </span>
+          </span>
+          {dotAfter === index ? <span className="reel-dot">.</span> : null}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const CHIPS = [
   { name: "Saúde", n: "47", color: "#E8B15A" },
@@ -178,9 +219,11 @@ function Shot({ kind }: { kind: "desk" | "mobile" }) {
 
 export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: string }) {
   const frameRef = useRef<HTMLElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
   const analysedRef = useRef<HTMLElement>(null);
   const winsRef = useRef<HTMLElement>(null);
-  const timeRef = useRef<HTMLElement>(null);
+  const timeWholeRef = useRef<HTMLElement>(null);
+  const timeFracRef = useRef<HTMLElement>(null);
   const [armed, setArmed] = useState(false);
   const [live, setLive] = useState(false);
 
@@ -214,9 +257,13 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
 
     const step = (now: number) => {
       const t = (now - origin) % LOOP_MS;
-      if (last > 0 && t < last) {
+      const wrapped = last > 0 && t < last;
+      if (wrapped) {
         cycle += 1;
         if (el) el.dataset["cycle"] = String(cycle);
+        el?.classList.add("hud-snap");
+      } else {
+        el?.classList.remove("hud-snap");
       }
       last = t;
       const runT = Math.min(t, RUN_MS);
@@ -225,14 +272,18 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
         t >= RUN_MS ? ANALYSED_END : Math.round((1 - (1 - progress) ** 2.4) * ANALYSED_END);
       const wins = SNAPS.reduce((count, snap) => (t >= snap ? count + 1 : count), 0);
       const elapsed = t >= RUN_MS ? 4.2 : (runT / RUN_MS) * 4.2;
-      if (analysedRef.current) analysedRef.current.textContent = numberFormat.format(analysed);
-      if (winsRef.current) winsRef.current.textContent = String(wins);
-      if (timeRef.current) {
-        timeRef.current.textContent = elapsed.toLocaleString("pt-BR", {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        });
+      const timeLabel = elapsed.toLocaleString("pt-BR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      if (summaryRef.current) {
+        summaryRef.current.textContent = `${numberFormat.format(analysed)} anúncios analisados · ${wins} escaladas · em ${timeLabel}s`;
       }
+      paintReels(analysedRef.current, analysed, 5);
+      paintReels(winsRef.current, wins, 1);
+      const [whole = "0", frac = "0"] = timeLabel.split(",");
+      paintReels(timeWholeRef.current, Number(whole), 1);
+      paintReels(timeFracRef.current, Number(frac), 1);
       if (el) {
         el.dataset["found"] = String(wins);
         let lock = "";
@@ -253,56 +304,88 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
   }, [live]);
 
   return (
-    <figure
-      ref={frameRef}
-      className="library-frame"
-      data-armed={armed ? "true" : "false"}
-      data-live={live ? "true" : "false"}
-    >
-      <figcaption className="sr-only">
-        Biblioteca de Anúncios da Meta, busca “{query}”. A leitura é automática e muito rápida.
-        Nomes e rostos estão ocultos.
-      </figcaption>
-      <div className="library-chrome">
-        <span className="library-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="library-url">facebook.com/ads/library</span>
-      </div>
-      <div className="hud" aria-hidden="true">
-        <b ref={analysedRef}>12.480</b>
-        <span> anúncios analisados</span>
-        <span className="hud-sep"> · </span>
-        <b ref={winsRef}>8</b>
-        <span> escaladas</span>
-        <span className="hud-sep"> · </span>
-        <span>
-          em <b ref={timeRef}>4,2</b>s
-        </span>
-      </div>
-      <div className="library-stage">
-        <div className="library-scroll">
-          <Shot kind="desk" />
-          <Shot kind="mobile" />
-          <div className="veil" />
+    <div className="demo-live">
+      <div className="frame-glow" aria-hidden="true" />
+      <figure
+        ref={frameRef}
+        className="library-frame"
+        data-armed={armed ? "true" : "false"}
+        data-live={live ? "true" : "false"}
+      >
+        <figcaption className="sr-only">
+          Biblioteca de Anúncios da Meta, busca “{query}”. A leitura é automática e muito rápida.
+          Nomes e rostos estão ocultos.
+        </figcaption>
+        <div className="library-chrome">
+          <span className="library-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="library-url">facebook.com/ads/library</span>
         </div>
-        <div className="streak" />
-        <div className="scanline" />
-        <span className="tick tick-a">analisado</span>
-        <span className="tick tick-b">analisado</span>
-        <span className="tick tick-c">analisado</span>
-        {CHIPS.map((chip, index) => (
-          <div
-            key={chip.name}
-            className={`lock lock-${index} slot-${index % 3}`}
-            style={{ color: chip.color }}
-          >
-            <span className="ring" />
-            <span className="library-badge">Scaled · {chip.n} ads</span>
+        <div className="hud">
+          <span className="sr-only" ref={summaryRef}>
+            12.480 anúncios analisados · 8 escaladas · em 4,2s
+          </span>
+          <Reels digits="12480" reelRef={analysedRef} dotAfter={1} />
+          <span aria-hidden="true"> anúncios analisados</span>
+          <span className="hud-sep" aria-hidden="true">
+            {" "}
+            ·{" "}
+          </span>
+          <Reels digits="8" reelRef={winsRef} />
+          <span aria-hidden="true"> escaladas</span>
+          <span className="hud-sep" aria-hidden="true">
+            {" "}
+            · em{" "}
+          </span>
+          <Reels digits="4" reelRef={timeWholeRef} />
+          <span aria-hidden="true">,</span>
+          <Reels digits="2" reelRef={timeFracRef} />
+          <span aria-hidden="true">s</span>
+        </div>
+        <div className="library-stage">
+          <div className="library-scroll">
+            <Shot kind="desk" />
+            <Shot kind="mobile" />
+            <div className="veil" />
           </div>
-        ))}
+          <div className="streak" />
+          <div className="scanline" />
+          <span className="tick tick-a">analisado</span>
+          <span className="tick tick-b">analisado</span>
+          <span className="tick tick-c">analisado</span>
+          {CHIPS.map((chip, index) => (
+            <div
+              key={chip.name}
+              className={`lock lock-${index} slot-${index % 3}`}
+              style={{ color: chip.color }}
+            >
+              <span className="ring" />
+              <span className="library-badge">Scaled · {chip.n} ads</span>
+            </div>
+          ))}
+          <div className="tray">
+            <span className="tray-label">Ofertas encontradas</span>
+            <div className="tray-row">
+              {CHIPS.map((chip) => (
+                <span
+                  key={chip.name}
+                  className="chip"
+                  style={{ "--c": chip.color } as CSSProperties}
+                >
+                  {chip.name} · {chip.n}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="library-bar" aria-hidden="true">
+            <span className="library-thumb" />
+          </div>
+        </div>
+      </figure>
+      <div className="agent-field" aria-hidden="true">
         {AGENTS.map((agent, index) => (
           <div
             key={agent.id}
@@ -311,6 +394,8 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
               {
                 color: agent.color,
                 "--i": index,
+                "--out-x": index % 2 === 0 ? "-18%" : "112%",
+                "--out-y": `${12 + (index % 5) * 14}%`,
                 "--x0": agent.x0,
                 "--y0": agent.y0,
                 "--x1": agent.x1,
@@ -341,20 +426,7 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
             )}
           </div>
         ))}
-        <div className="tray">
-          <span className="tray-label">Ofertas encontradas</span>
-          <div className="tray-row">
-            {CHIPS.map((chip) => (
-              <span key={chip.name} className="chip" style={{ "--c": chip.color } as CSSProperties}>
-                {chip.name} · {chip.n}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="library-bar" aria-hidden="true">
-          <span className="library-thumb" />
-        </div>
       </div>
-    </figure>
+    </div>
   );
 });

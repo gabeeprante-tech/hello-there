@@ -24,12 +24,10 @@ export function TopNav() {
 
   return (
     <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40",
-        scrolled && "border-b border-hairline bg-bg/60 backdrop-blur-[16px]",
-      )}
+      data-scrolled={scrolled ? "true" : "false"}
+      className="site-header fixed inset-x-0 top-0 z-40"
     >
-      <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-4 page-x md:h-16">
+      <div className="nav-bar mx-auto flex max-w-[1120px] items-center justify-between gap-4 page-x">
         <Wordmark />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
           {LINKS.map((link) => (
@@ -53,7 +51,7 @@ export function TopNav() {
           <Link
             to="/auth"
             search={{ modo: "criar" }}
-            className={cn(primaryClass, "hidden h-11 px-5 md:inline-flex")}
+            className={cn(primaryClass, "cta-shine hidden h-11 px-5 md:inline-flex")}
           >
             Começar
           </Link>

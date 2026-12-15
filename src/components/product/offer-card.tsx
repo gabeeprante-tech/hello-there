@@ -70,7 +70,7 @@ export function PriceRow({ offer }: { offer: { price: string | null; price_statu
 }
 
 const cardClass =
-  "block w-full min-w-0 rounded-lg border border-hairline bg-surface-1 p-5 text-left shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-line-strong md:p-6";
+  "offer-lift block w-full min-w-0 rounded-lg border border-hairline bg-surface-1 p-5 text-left shadow-card md:p-6";
 
 function CardBody({ offer }: { offer: OfferCardData }) {
   const months = offer.months_running;

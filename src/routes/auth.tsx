@@ -143,7 +143,7 @@ function AuthPage() {
         <Wordmark />
       </header>
       <main className="relative z-10 flex min-h-[calc(100svh-4.5rem)] items-center justify-center page-x py-10">
-        <div className="w-full max-w-[400px] rounded-xl border border-hairline bg-surface-1 px-6 py-10 shadow-card md:px-8">
+        <div className="auth-card w-full max-w-[400px] rounded-xl border border-hairline bg-surface-1 px-6 py-10 shadow-card md:px-8">
           <h1 className="type-h1 text-center">Entrar no {BRAND_NAME}</h1>
           <p className="mt-3 text-center text-base text-fg-secondary">
             {mode === "entrar"
@@ -152,7 +152,7 @@ function AuthPage() {
           </p>
           <button
             type="button"
-            className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-[#F5F5F7] px-5 text-base font-medium text-[#0A0A0B] transition-opacity disabled:opacity-40"
+            className="google-btn mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-[#F5F5F7] px-5 text-base font-medium text-[#0A0A0B] disabled:opacity-40"
             onClick={() => void continueWithGoogle()}
             disabled={pending !== null}
           >
