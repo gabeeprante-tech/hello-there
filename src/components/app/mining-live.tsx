@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
+import { AgentDesk } from "@/components/app/agent-desk";
 import { OfferTile } from "@/components/app/offer-tile";
 import { ghostClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
@@ -18,12 +19,14 @@ import {
   miningTerms,
   statusLabel,
   type JobOffer,
+  type LiveOffer,
   type MiningStep,
   type MySearch,
   type SearchCounters,
   type SearchEvent,
 } from "@/lib/minely";
 import { supabase } from "@/integrations/supabase/client";
+import { agentBoard } from "@/lib/agent-board";
 import { cn } from "@/lib/utils";
 
 const EMPTY: SearchCounters = { searches: 0, advertisers: 0, pages: 0, offers: 0 };
@@ -196,13 +199,28 @@ export function MiningLive({
       {active && (
         <MiningTelemetry
           status={job.status}
+          idea={job.idea}
+          stage={job.stage}
+          offers={liveOffers}
           steps={steps}
           terms={terms}
           counters={counters}
           events={stream}
+          boardEvents={events}
           percent={percent}
           indeterminate={indeterminate}
           queued={job.status === "queued" || events.length === 0}
+        />
+      )}
+      {job.status === "done" && (
+        <AgentDesk
+          board={agentBoard({
+            idea: job.idea,
+            status: job.status,
+            stage: job.stage,
+            events,
+            offers: liveOffers,
+          })}
         />
       )}
 
@@ -272,19 +290,27 @@ export function MiningLive({
 
 export function MiningTelemetry({
   status,
+  idea = null,
+  stage = null,
+  offers = [],
   steps,
   terms,
   counters,
   events,
+  boardEvents,
   percent,
   indeterminate,
   queued,
 }: {
   status: string | null;
+  idea?: string | null;
+  stage?: string | null;
+  offers?: LiveOffer[];
   steps: MiningStep[];
   terms: string[];
   counters: SearchCounters;
   events: SearchEvent[];
+  boardEvents?: SearchEvent[];
   percent: number;
   indeterminate: boolean;
   queued: boolean;
@@ -315,6 +341,16 @@ export function MiningTelemetry({
           />
         )}
       </div>
+
+      <AgentDesk
+        board={agentBoard({
+          idea,
+          status,
+          stage,
+          events: boardEvents ?? events,
+          offers,
+        })}
+      />
 
       <ol className="mt-5 grid gap-3">
         {steps.map((step) => (

@@ -128,6 +128,42 @@ function DesignPage() {
           <div className="mt-8">
             <MiningTelemetry
               status="running"
+              idea="renda extra com ia"
+              stage="library"
+              offers={[
+                {
+                  page_id: "demo-offer",
+                  offer_name: "Oferta de prévia",
+                  niche: "Renda extra",
+                  advertiser: "Ateliê Norte",
+                  page_avatar_url: null,
+                  ad_copy: null,
+                  cta_text: null,
+                  creative_thumb_url: null,
+                  creative_type: null,
+                  sample_creatives: [],
+                  active_ads: 18,
+                  months_running: null,
+                  earliest_start: null,
+                  verified_price: null,
+                  price: null,
+                  price_status: null,
+                  currency: null,
+                  checkout_platform: null,
+                  checkout_url: null,
+                  funnel: null,
+                  landing_url: null,
+                  ad_library_url: null,
+                  example_ad_url: null,
+                  distinct_searches: null,
+                  times_seen: null,
+                  hot_score: null,
+                  score: null,
+                  face_dependent: null,
+                  last_seen: null,
+                  rank: 1,
+                },
+              ]}
               steps={miningPipeline(
                 "running",
                 [
@@ -146,12 +182,24 @@ function DesignPage() {
               )}
               terms={["renda extra", "renda extra com ia"]}
               counters={{ searches: 6, advertisers: 0, pages: 0, offers: 0 }}
+              boardEvents={[
+                {
+                  job_id: "demo",
+                  seq: 1,
+                  type: "search_progress",
+                  stage: "library",
+                  percent: 28,
+                  message: null,
+                  payload: { queries: ["renda extra", "renda extra com ia"], searches: 6 },
+                  created_at: null,
+                },
+              ]}
               events={[
                 {
                   job_id: "demo",
                   seq: 1,
                   type: "search_progress",
-                  stage: null,
+                  stage: "library",
                   percent: 28,
                   message: null,
                   payload: {},
