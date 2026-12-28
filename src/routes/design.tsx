@@ -13,6 +13,8 @@ import {
 import { EmptyState } from "@/components/product/states";
 import { TopNav } from "@/components/product/top-nav";
 import { SessionGate } from "@/components/product/session-gate";
+import { SearchBox } from "@/components/app/app-screen";
+import { MinelySelect } from "@/components/product/minely-select";
 import { Aurora } from "@/components/product/ui";
 import { BRAND_NAME, DEFAULT_DEMO_NICHE } from "@/config/brand";
 import type { LandingData } from "@/lib/landing.server";
@@ -72,6 +74,8 @@ function DesignPage() {
   const count = nicheCount(data.run?.niche_counts, niche);
   const [idle, setIdle] = useState("");
   const [busy, setBusy] = useState(niche);
+  const [sort, setSort] = useState("hot");
+  const [idea, setIdea] = useState("");
 
   return (
     <div className="min-h-svh bg-bg text-fg">
@@ -79,6 +83,42 @@ function DesignPage() {
       <main className="mx-auto max-w-[1120px] page-x pb-24 pt-24">
         <p className="type-eyebrow">Design system</p>
         <h1 className="type-h1 mt-4 max-w-[16ch]">Uma cor. Muito ar. Um compositor.</h1>
+
+        <section className="mt-20">
+          <h2 className="type-h3">Seleção</h2>
+          <div className="mt-8 max-w-xs">
+            <MinelySelect
+              label="Ordenar"
+              value={sort}
+              onValueChange={setSort}
+              options={[
+                { value: "hot", label: "Mais quentes" },
+                { value: "ads", label: "Mais anúncios ativos" },
+                { value: "months", label: "Mais tempo rodando" },
+                { value: "recent", label: "Mais recentes" },
+              ]}
+            />
+          </div>
+        </section>
+
+        <section className="mt-20">
+          <h2 className="type-h3">Nova busca</h2>
+          <div className="mt-8">
+            <SearchBox
+              idea={idea}
+              cost={100}
+              balance={250}
+              balanceReady
+              canAfford
+              starting={false}
+              error={null}
+              idle
+              onIdea={setIdea}
+              onLaunch={() => undefined}
+              onNeedTokens={() => undefined}
+            />
+          </div>
+        </section>
 
         <section className="mt-20">
           <h2 className="type-h3">Cor</h2>

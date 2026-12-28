@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -8,7 +8,9 @@ import { TokenRingButton } from "@/components/app/token-ring";
 import { TokensModal } from "@/components/app/tokens-modal";
 import { Ronda } from "@/components/app/ronda";
 import { SearchHistory } from "@/components/app/search-history";
-import { Wordmark, primaryClass } from "@/components/product/ui";
+import { ArrowUp, Cake, Dog, HeartPulse, Scissors } from "lucide-react";
+
+import { Wordmark } from "@/components/product/ui";
 import { BRAND_NAME } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -195,7 +197,13 @@ export function AppScreen({
         </nav>
       </header>
 
-      <main className="mx-auto w-full min-w-0 max-w-[1280px] overflow-x-clip px-4 py-8 md:px-8">
+      <main
+        className={
+          view === "busca" && !openJob && !(jobId && searchesQuery.isFetched)
+            ? "mx-auto w-full min-w-0 max-w-[1280px] overflow-x-clip"
+            : "mx-auto w-full min-w-0 max-w-[1280px] overflow-x-clip px-4 py-8 md:px-8"
+        }
+      >
         {activeJob && view !== "busca" && (
           <button
             type="button"
@@ -241,7 +249,7 @@ export function AppScreen({
         )}
 
         {view === "busca" && (
-          <div className="grid gap-8">
+          <div className={openJob || (jobId && searchesQuery.isFetched) ? "grid gap-8" : undefined}>
             <SearchBox
               idea={idea}
               cost={cost}
@@ -250,6 +258,7 @@ export function AppScreen({
               canAfford={canAfford}
               starting={starting}
               error={startError}
+              idle={!openJob && !(jobId && searchesQuery.isFetched)}
               onIdea={setIdea}
               onLaunch={() => void launch()}
               onNeedTokens={() => setTokensOpen(true)}
@@ -263,12 +272,7 @@ export function AppScreen({
               />
             ) : jobId && searchesQuery.isFetched ? (
               <MissingJob jobId={jobId} searches={searches} onOpen={(id) => go("busca", id)} />
-            ) : (
-              <p className="text-base text-fg-secondary">
-                Escreva um nicho ou uma ideia. A ronda do bot procura as ofertas e você pode
-                continuar no feed.
-              </p>
-            )}
+            ) : null}
           </div>
         )}
       </main>
@@ -308,6 +312,13 @@ function NavButton({
   );
 }
 
+export const SEARCH_SUGGESTIONS = [
+  { label: "Curso de confeitaria lucrativa", icon: Cake },
+  { label: "Emagrecimento pós-parto", icon: HeartPulse },
+  { label: "Adestramento de cães em casa", icon: Dog },
+  { label: "Crochê para renda extra", icon: Scissors },
+] as const;
+
 export function SearchBox({
   idea,
   cost,
@@ -316,6 +327,7 @@ export function SearchBox({
   canAfford,
   starting,
   error,
+  idle = false,
   onIdea,
   onLaunch,
   onNeedTokens,
@@ -327,63 +339,106 @@ export function SearchBox({
   canAfford: boolean;
   starting: boolean;
   error: string | null;
+  idle?: boolean;
   onIdea: (value: string) => void;
   onLaunch: () => void;
   onNeedTokens: () => void;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const lowBalance = balanceReady && !canAfford;
+
+  function chooseSuggestion(label: string) {
+    onIdea(label);
+    inputRef.current?.focus();
+  }
+
   return (
-    <form
-      className="rounded-xl border border-hairline bg-surface-1 p-4 shadow-card md:p-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (lowBalance) {
-          onNeedTokens();
-          return;
-        }
-        onLaunch();
-      }}
+    <div
+      className={
+        idle
+          ? "flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-4"
+          : "w-full"
+      }
     >
-      <label className="sr-only" htmlFor="search-idea">
-        O que você quer minerar
-      </label>
-      <div className="flex flex-col gap-3 md:flex-row">
-        <input
-          id="search-idea"
-          value={idea}
-          onChange={(event) => onIdea(event.target.value)}
-          placeholder="Ex.: curso de confeitaria"
-          className="h-12 min-w-0 flex-1 rounded-lg border border-hairline bg-bg px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
-        />
-        {lowBalance ? (
-          <button type="button" className={primaryClass} onClick={onNeedTokens}>
-            Adicionar tokens
-          </button>
-        ) : (
-          <button
-            type="submit"
-            className={primaryClass}
-            disabled={starting || !idea.trim() || !balanceReady}
-          >
-            {starting ? "Iniciando…" : "Buscar agora"}
-          </button>
-        )}
-      </div>
-      <p className="mt-3 text-sm text-fg-secondary">
-        {balanceReady
-          ? `Saldo: ${formatInt(balance)} tokens · esta busca custa ${formatInt(cost)} tokens`
-          : "Carregando saldo…"}
-      </p>
-      {lowBalance && (
-        <p className="mt-2 text-sm text-fg-secondary">
-          Seu saldo não cobre esta busca.{" "}
-          <button type="button" className="text-fg underline" onClick={onNeedTokens}>
-            Ver planos
-          </button>
-        </p>
+      {idle && (
+        <h1 className="mb-6 text-center text-2xl font-medium tracking-tight text-white/95 sm:text-3xl">
+          Qual nicho vamos minerar hoje?
+        </h1>
       )}
-      {error && <p className="mt-2 text-sm text-warning">{error}</p>}
-    </form>
+      <form
+        className="w-full max-w-2xl"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (lowBalance) {
+            onNeedTokens();
+            return;
+          }
+          onLaunch();
+        }}
+      >
+        <label className="sr-only" htmlFor="search-idea">
+          O que você quer minerar
+        </label>
+        <div className="flex flex-col gap-2 rounded-3xl border border-white/10 bg-[#16161a] px-3 py-2 shadow-lg transition-colors focus-within:border-white/25 sm:flex-row sm:items-center">
+          <input
+            ref={inputRef}
+            id="search-idea"
+            value={idea}
+            onChange={(event) => onIdea(event.target.value)}
+            placeholder="Digite um nicho, produto ou ideia..."
+            className="h-12 w-full min-w-0 bg-transparent px-2 text-base text-fg placeholder:text-fg-muted outline-none sm:flex-1"
+          />
+          <div className="flex items-center justify-end gap-2 pb-1 sm:pb-0">
+            {lowBalance ? (
+              <button
+                type="button"
+                className="h-9 shrink-0 rounded-full px-3 text-sm text-fg-secondary hover:bg-white/5 hover:text-fg"
+                onClick={onNeedTokens}
+              >
+                Adicionar tokens
+              </button>
+            ) : (
+              <>
+                <span className="shrink-0 rounded-full bg-white/5 px-2.5 py-1 text-xs text-fg-muted">
+                  {formatInt(cost)} tokens
+                </span>
+                <button
+                  type="submit"
+                  aria-label="Buscar agora"
+                  disabled={starting || !idea.trim() || !balanceReady}
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
+                >
+                  <ArrowUp aria-hidden="true" className="size-4" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <p className="mt-3 text-center text-xs text-fg-muted">
+          {balanceReady ? `${formatInt(balance)} tokens` : "Carregando saldo…"}
+        </p>
+        {error && <p className="mt-2 text-center text-sm text-warning">{error}</p>}
+      </form>
+      {idle && (
+        <ul className="mt-6 grid w-full max-w-2xl gap-1">
+          {SEARCH_SUGGESTIONS.map((suggestion) => {
+            const Icon = suggestion.icon;
+            return (
+              <li key={suggestion.label}>
+                <button
+                  type="button"
+                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-fg-secondary hover:bg-white/5 hover:text-fg"
+                  onClick={() => chooseSuggestion(suggestion.label)}
+                >
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  {suggestion.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 

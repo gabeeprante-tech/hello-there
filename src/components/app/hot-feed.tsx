@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { OfferTile } from "@/components/app/offer-tile";
 import { SheetClose } from "@/components/app/sheet-close";
+import { MinelySelect } from "@/components/product/minely-select";
 import { primaryClass } from "@/components/product/ui";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { hotToTile, isVerifiedPrice, type HotOffer, type TileOffer } from "@/lib/minely";
@@ -53,7 +54,9 @@ export function HotFeed({
   useEffect(() => {
     if (!filtersOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFiltersOpen(false);
+      if (event.key !== "Escape") return;
+      if (document.querySelector("[data-minely-select-content]")) return;
+      setFiltersOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -181,20 +184,14 @@ export function HotFeed({
               className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
-          <label className="block lg:w-56">
-            <span className="sr-only">Ordenar</span>
-            <select
+          <div className="block lg:w-56">
+            <MinelySelect
+              label="Ordenar"
               value={sort}
-              onChange={(event) => setSort(event.target.value as SortKey)}
-              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
-            >
-              {SORTS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setSort}
+              options={SORTS.map((item) => ({ value: item.id, label: item.label }))}
+            />
+          </div>
         </div>
         <FilterFields
           sort={sort}
@@ -277,20 +274,12 @@ function FilterFields({
   return (
     <div className="mt-3">
       {!hideSort && (
-        <label className="block">
-          <span className="sr-only">Ordenar</span>
-          <select
-            value={sort}
-            onChange={(event) => onSort(event.target.value as SortKey)}
-            className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
-          >
-            {SORTS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <MinelySelect
+          label="Ordenar"
+          value={sort}
+          onValueChange={onSort}
+          options={SORTS.map((item) => ({ value: item.id, label: item.label }))}
+        />
       )}
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         <Chip active={niche == null} onClick={() => onNiche(null)}>

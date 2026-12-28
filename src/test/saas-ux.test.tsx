@@ -99,7 +99,6 @@ describe("low balance search", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Buscar agora" })).not.toBeInTheDocument();
-    expect(screen.getByText(/esta busca custa 100 tokens/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar tokens" }));
     expect(onNeedTokens).toHaveBeenCalledTimes(1);
   });
@@ -122,6 +121,31 @@ describe("low balance search", () => {
     expect(screen.getByText("Carregando saldo…")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar tokens" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buscar agora" })).toBeDisabled();
+  });
+
+  it("fills the composer from a starter suggestion and focuses the field", () => {
+    const onIdea = vi.fn();
+    render(
+      <SearchBox
+        idea=""
+        cost={100}
+        balance={200}
+        balanceReady
+        canAfford
+        starting={false}
+        error={null}
+        idle
+        onIdea={onIdea}
+        onLaunch={() => {}}
+        onNeedTokens={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Qual nicho vamos minerar hoje?" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Curso de confeitaria lucrativa" }));
+    expect(onIdea).toHaveBeenCalledWith("Curso de confeitaria lucrativa");
+    expect(screen.getByPlaceholderText("Digite um nicho, produto ou ideia...")).toHaveFocus();
   });
 });
 
