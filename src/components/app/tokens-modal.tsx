@@ -90,7 +90,13 @@ export function TokensModal({
             <p className="text-sm text-fg-secondary">Saldo atual</p>
             <p className="mt-1 type-num text-4xl text-fg">{formatInt(balance)}</p>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${meter}%` }} />
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${meter}%`,
+                  background: "linear-gradient(90deg, #9bb8ff, #5b8cff)",
+                }}
+              />
             </div>
             <p className="mt-3 text-sm text-fg-secondary">
               {formatInt(searchCost)} tokens por busca ao vivo.

@@ -252,8 +252,6 @@ export function AppScreen({
           <div className={openJob || (jobId && searchesQuery.isFetched) ? "grid gap-8" : undefined}>
             <SearchBox
               idea={idea}
-              cost={cost}
-              balance={balance}
               balanceReady={balanceReady}
               canAfford={canAfford}
               starting={starting}
@@ -321,8 +319,6 @@ export const SEARCH_SUGGESTIONS = [
 
 export function SearchBox({
   idea,
-  cost,
-  balance,
   balanceReady,
   canAfford,
   starting,
@@ -333,8 +329,6 @@ export function SearchBox({
   onNeedTokens,
 }: {
   idea: string;
-  cost: number;
-  balance: number;
   balanceReady: boolean;
   canAfford: boolean;
   starting: boolean;
@@ -356,7 +350,7 @@ export function SearchBox({
     <div
       className={
         idle
-          ? "flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-4"
+          ? "flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-3 sm:px-4"
           : "w-full"
       }
     >
@@ -379,16 +373,16 @@ export function SearchBox({
         <label className="sr-only" htmlFor="search-idea">
           O que você quer minerar
         </label>
-        <div className="flex flex-col gap-2 rounded-3xl border border-white/10 bg-[#16161a] px-3 py-2 shadow-lg transition-colors focus-within:border-white/25 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-1 rounded-3xl border border-white/10 bg-[#16161a] px-3 py-2 shadow-lg transition-colors focus-within:border-white/25 sm:flex-row sm:items-center sm:gap-2">
           <input
             ref={inputRef}
             id="search-idea"
             value={idea}
             onChange={(event) => onIdea(event.target.value)}
             placeholder="Digite um nicho, produto ou ideia..."
-            className="h-12 w-full min-w-0 bg-transparent px-2 text-base text-fg placeholder:text-fg-muted outline-none sm:flex-1"
+            className="h-12 w-full min-w-0 bg-transparent px-1 text-base text-fg placeholder:text-fg-muted outline-none sm:flex-1 sm:px-2"
           />
-          <div className="flex items-center justify-end gap-2 pb-1 sm:pb-0">
+          <div className="flex justify-end">
             {lowBalance ? (
               <button
                 type="button"
@@ -398,25 +392,17 @@ export function SearchBox({
                 Adicionar tokens
               </button>
             ) : (
-              <>
-                <span className="shrink-0 rounded-full bg-white/5 px-2.5 py-1 text-xs text-fg-muted">
-                  {formatInt(cost)} tokens
-                </span>
-                <button
-                  type="submit"
-                  aria-label="Buscar agora"
-                  disabled={starting || !idea.trim() || !balanceReady}
-                  className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
-                >
-                  <ArrowUp aria-hidden="true" className="size-4" />
-                </button>
-              </>
+              <button
+                type="submit"
+                aria-label="Buscar agora"
+                disabled={starting || !idea.trim() || !balanceReady}
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
+              >
+                <ArrowUp aria-hidden="true" className="size-4" />
+              </button>
             )}
           </div>
         </div>
-        <p className="mt-3 text-center text-xs text-fg-muted">
-          {balanceReady ? `${formatInt(balance)} tokens` : "Carregando saldo…"}
-        </p>
         {error && <p className="mt-2 text-center text-sm text-warning">{error}</p>}
       </form>
       {idle && (

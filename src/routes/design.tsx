@@ -17,6 +17,7 @@ import { Clock, Flame, Layers, Sparkles } from "lucide-react";
 
 import { HotFeed } from "@/components/app/hot-feed";
 import { SearchBox } from "@/components/app/app-screen";
+import { TokenRingButton } from "@/components/app/token-ring";
 import { MinelySelect } from "@/components/product/minely-select";
 import { Aurora } from "@/components/product/ui";
 import { BRAND_NAME, DEFAULT_DEMO_NICHE } from "@/config/brand";
@@ -88,6 +89,15 @@ function DesignPage() {
         <h1 className="type-h1 mt-4 max-w-[16ch]">Uma cor. Muito ar. Um compositor.</h1>
 
         <section className="mt-20">
+          <h2 className="type-h3">Saldo</h2>
+          <div className="mt-8 flex items-center gap-4">
+            <TokenRingButton balance={800} capacity={1000} onClick={() => undefined} />
+            <TokenRingButton balance={180} capacity={1000} onClick={() => undefined} />
+            <TokenRingButton balance={0} capacity={1000} onClick={() => undefined} />
+          </div>
+        </section>
+
+        <section className="mt-20">
           <h2 className="type-h3">Seleção</h2>
           <div className="mt-8 max-w-sm">
             <MinelySelect
@@ -116,8 +126,6 @@ function DesignPage() {
           <div className="mt-8">
             <SearchBox
               idea={idea}
-              cost={100}
-              balance={250}
               balanceReady
               canAfford
               starting={false}

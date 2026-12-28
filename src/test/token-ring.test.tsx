@@ -12,6 +12,8 @@ describe("token ring button", () => {
     });
     expect(button).toBeInTheDocument();
     expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.querySelector("[data-token-core]")).not.toBeNull();
+    expect(button.querySelector("linearGradient")).not.toBeNull();
     expect(button.querySelector(".type-num")).toBeNull();
     expect(screen.getByRole("tooltip")).toHaveTextContent("400 / 500 tokens");
     expect(screen.getByRole("tooltip").className).toContain("opacity-0");

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { formatInt } from "@/lib/offers";
 import { tokenFillRatio, tokenRingTone } from "@/lib/minely";
 
@@ -17,16 +19,23 @@ export function TokenRingButton({
   loading?: boolean;
   onClick: () => void;
 }) {
+  const gradientId = useId();
   const ratio = loading ? 0 : tokenFillRatio(balance, capacity);
   const tone = loading ? "empty" : tokenRingTone(ratio, balance);
   const offset = CIRCUMFERENCE * (1 - ratio);
-  const stroke = loading
-    ? "rgba(255,255,255,0.28)"
-    : tone === "ok"
-      ? "#7fd9a2"
+  const stroke =
+    loading || tone === "ok"
+      ? `url(#${gradientId})`
       : tone === "low"
         ? "#e6c36a"
-        : "#c45c5c";
+        : "rgba(255,255,255,0.38)";
+  const glow =
+    loading || tone === "empty"
+      ? "none"
+      : tone === "low"
+        ? "drop-shadow(0 0 4px rgba(230,195,106,0.4))"
+        : "drop-shadow(0 0 5px rgba(91,140,255,0.55))";
+  const core = 5 + ratio * 5;
   const label = loading
     ? "Carregando saldo"
     : `${formatInt(balance)} / ${formatInt(capacity)} tokens`;
@@ -48,8 +57,15 @@ export function TokenRingButton({
         height={SIZE}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="shrink-0 -rotate-90"
+        style={{ filter: glow }}
         aria-hidden="true"
       >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#9bb8ff" />
+            <stop offset="100%" stopColor="#5b8cff" />
+          </linearGradient>
+        </defs>
         <circle
           cx={SIZE / 2}
           cy={SIZE / 2}
@@ -75,6 +91,23 @@ export function TokenRingButton({
           }
         />
       </svg>
+      <span
+        aria-hidden="true"
+        data-token-core=""
+        className={
+          loading
+            ? "pointer-events-none absolute animate-pulse rounded-full"
+            : "pointer-events-none absolute rounded-full transition-[width,height,opacity] duration-500 ease-out"
+        }
+        style={{
+          width: loading ? 7 : core,
+          height: loading ? 7 : core,
+          opacity: loading ? 0.45 : tone === "empty" ? 0.35 : 0.45 + ratio * 0.55,
+          background:
+            "radial-gradient(circle at 35% 30%, #e7eeff 0%, #7aa1ff 42%, #5b8cff 72%, #3d6fe0 100%)",
+          boxShadow: tone === "ok" && !loading ? "0 0 8px rgba(91,140,255,0.55)" : "none",
+        }}
+      />
       {!loading && (
         <span
           role="tooltip"

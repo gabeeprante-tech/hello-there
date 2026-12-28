@@ -87,8 +87,6 @@ describe("low balance search", () => {
     render(
       <SearchBox
         idea="velas"
-        cost={100}
-        balance={0}
         balanceReady
         canAfford={false}
         starting={false}
@@ -99,6 +97,7 @@ describe("low balance search", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Buscar agora" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/100 tokens/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar tokens" }));
     expect(onNeedTokens).toHaveBeenCalledTimes(1);
   });
@@ -107,8 +106,6 @@ describe("low balance search", () => {
     render(
       <SearchBox
         idea="velas"
-        cost={100}
-        balance={0}
         balanceReady={false}
         canAfford={false}
         starting={false}
@@ -118,7 +115,7 @@ describe("low balance search", () => {
         onNeedTokens={() => {}}
       />,
     );
-    expect(screen.getByText("Carregando saldo…")).toBeInTheDocument();
+    expect(screen.queryByText("Carregando saldo…")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar tokens" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buscar agora" })).toBeDisabled();
   });
@@ -128,8 +125,6 @@ describe("low balance search", () => {
     render(
       <SearchBox
         idea=""
-        cost={100}
-        balance={200}
         balanceReady
         canAfford
         starting={false}
@@ -146,6 +141,7 @@ describe("low balance search", () => {
     fireEvent.click(screen.getByRole("button", { name: "Curso de confeitaria lucrativa" }));
     expect(onIdea).toHaveBeenCalledWith("Curso de confeitaria lucrativa");
     expect(screen.getByPlaceholderText("Digite um nicho, produto ou ideia...")).toHaveFocus();
+    expect(screen.queryByText(/tokens/)).not.toBeInTheDocument();
   });
 });
 
