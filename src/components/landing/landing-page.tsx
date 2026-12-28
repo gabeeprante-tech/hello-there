@@ -215,7 +215,7 @@ export function LandingPage({
       <div className="page-mesh" aria-hidden="true" />
       <TopNav />
       <main className="relative z-[1]">
-        <section className="hero-screen relative min-h-svh">
+        <section className="hero-screen relative">
           <Aurora />
           <div className="hero-copy relative z-10 flex flex-col items-center page-x text-center md:h-full md:justify-center md:pb-6 md:pt-16">
             <p className="live-pill">
@@ -265,13 +265,29 @@ export function LandingPage({
             <p className="mt-4 text-xs text-fg-muted md:text-sm">
               100 tokens grátis ao criar conta · Sem cartão · Preço conferido no checkout
             </p>
+            <dl className="mx-auto mt-3 grid w-full max-w-xl grid-cols-3 divide-x divide-white/[0.08] rounded-2xl border border-white/[0.08] bg-white/[0.025] backdrop-blur-sm sm:mt-4">
+              {[
+                ["4 agentes", "Em paralelo na Meta"],
+                ["Preço real", "Conferido no checkout"],
+                ["~2 min", "Por busca ao vivo"],
+              ].map(([value, label]) => (
+                <div key={value} className="px-1.5 py-2 text-center sm:px-4 sm:py-3">
+                  <dt className="text-[13px] font-semibold tabular-nums tracking-tight text-fg sm:text-base">
+                    {value}
+                  </dt>
+                  <dd className="mt-0.5 text-[9px] leading-tight text-fg-muted sm:text-xs">
+                    {label}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
         <section
           id="demo"
           ref={demoRef}
-          className="demo-section reveal page-x scroll-mt-20 pb-16 pt-16 md:pb-14 md:pt-20"
+          className="demo-section reveal page-x scroll-mt-20 pb-16 pt-5 md:pb-14 md:pt-6"
         >
           <div className="mx-auto w-full max-w-[960px]">
             <p className="type-eyebrow mb-3 text-center">Mineração ao vivo</p>
