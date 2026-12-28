@@ -145,7 +145,7 @@ export function AppScreen({
   return (
     <div className="min-h-svh bg-bg text-fg">
       <header className="sticky top-0 z-30 border-b border-hairline bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-3 md:px-8">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 md:px-8">
           <Wordmark />
           <div className="flex items-center gap-2 text-sm text-fg-secondary">
             <span className="rounded-full border border-hairline px-3 py-1 type-num text-fg">
@@ -161,7 +161,7 @@ export function AppScreen({
           </div>
         </div>
         <nav
-          className="mx-auto flex max-w-[1120px] gap-2 overflow-x-auto px-4 pb-3 md:px-8"
+          className="mx-auto flex max-w-[1280px] gap-2 overflow-x-auto px-4 pb-3 md:px-8"
           aria-label="Áreas"
         >
           <NavButton current={view === "feed"} onClick={() => go("feed")}>
@@ -176,7 +176,7 @@ export function AppScreen({
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-[1120px] px-4 py-8 md:px-8">
+      <main className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-8">
         {activeJob && view !== "busca" && (
           <button
             type="button"

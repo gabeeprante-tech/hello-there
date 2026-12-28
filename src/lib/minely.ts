@@ -21,6 +21,27 @@ export type HotOffer = {
   hot_score: number | null;
   payload: unknown;
   updated_at: string | null;
+  creative_thumb_url?: string | null;
+  creative_type?: string | null;
+  page_avatar_url?: string | null;
+  ad_copy?: string | null;
+  cta_text?: string | null;
+  sample_creatives?: unknown;
+  earliest_start?: string | null;
+  price?: string | number | null;
+  checkout_url?: string | null;
+  funnel?: string | null;
+  example_ad_url?: string | null;
+  face_dependent?: string | null;
+};
+
+export type CreativeType = "video" | "image" | "carousel" | "unknown";
+
+export type SampleCreative = {
+  thumb_url: string | null;
+  media_type: CreativeType | null;
+  ad_url: string | null;
+  copy: string | null;
 };
 
 export type SearchStatus = "queued" | "running" | "done" | "failed" | "cancelled" | "timeout";
@@ -62,19 +83,8 @@ export type JobOffer = {
   updated_at: string | null;
 };
 
-export type LiveOffer = {
-  page_id: string;
-  status: string;
+export type LiveOffer = TileOffer & {
   rank: number | null;
-  offer_name: string;
-  niche: string | null;
-  advertiser: string | null;
-  landing_url: string | null;
-  ad_library_url: string | null;
-  verified_price: string | number | null;
-  currency: string | null;
-  active_ads: number | null;
-  months_running: number | null;
 };
 
 export type SearchCounters = {
@@ -111,49 +121,172 @@ function num(value: unknown): number | null {
 }
 
 export type TileOffer = {
+  page_id: string;
   offer_name: string;
   niche: string | null;
   advertiser: string | null;
+  page_avatar_url: string | null;
+  ad_copy: string | null;
+  cta_text: string | null;
+  creative_thumb_url: string | null;
+  creative_type: CreativeType | null;
+  sample_creatives: SampleCreative[];
   active_ads: number | null;
+  months_running: number | null;
+  earliest_start: string | null;
   verified_price: string | number | null;
+  price: string | number | null;
+  price_status: string | null;
   currency: string | null;
-  distinct_searches?: number | null;
-  hot_score?: number | null;
+  checkout_platform: string | null;
+  checkout_url: string | null;
+  funnel: string | null;
   landing_url: string | null;
   ad_library_url: string | null;
-  months_running?: number | null;
+  example_ad_url: string | null;
+  distinct_searches: number | null;
+  times_seen: number | null;
+  hot_score: number | null;
+  score: number | null;
+  face_dependent: string | null;
+  last_seen: string | null;
   status?: string | null;
 };
 
-export function hotToTile(offer: HotOffer): TileOffer {
+function payloadRecord(value: unknown): Record<string, unknown> {
+  if (typeof value === "string") {
+    try {
+      return payloadRecord(JSON.parse(value) as unknown);
+    } catch {
+      return {};
+    }
+  }
+  const record = asRecord(value);
+  const nested = asRecord(record["offer"]);
+  return Object.keys(nested).length > 0 ? { ...record, ...nested } : record;
+}
+
+function picked(
+  row: Record<string, unknown>,
+  payload: Record<string, unknown>,
+  key: string,
+): unknown {
+  const top = row[key];
+  if (top != null && top !== "") return top;
+  const inner = payload[key];
+  if (inner != null && inner !== "") return inner;
+  return null;
+}
+
+function creativeType(value: unknown): CreativeType | null {
+  const raw = text(value)?.toLowerCase();
+  if (raw === "video" || raw === "image" || raw === "carousel" || raw === "unknown") return raw;
+  return raw ? "unknown" : null;
+}
+
+function sampleCreatives(value: unknown): SampleCreative[] {
+  const list = typeof value === "string" ? safeJson(value) : value;
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 3).flatMap((item) => {
+    const row = asRecord(item);
+    const thumb = httpUrl(text(row["thumb_url"]));
+    const ad = httpUrl(text(row["ad_url"]));
+    const copy = text(row["copy"]);
+    if (!thumb && !ad && !copy) return [];
+    return [
+      {
+        thumb_url: thumb,
+        media_type: creativeType(row["media_type"]),
+        ad_url: ad,
+        copy,
+      },
+    ];
+  });
+}
+
+function safeJson(value: string): unknown {
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function moneyValue(value: unknown): string | number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return text(value);
+}
+
+export function tileFromSources(
+  row: Record<string, unknown>,
+  payloadValue: unknown,
+  pageId: string,
+  status?: string | null,
+): TileOffer {
+  const payload = payloadRecord(payloadValue);
+  const samples = sampleCreatives(picked(row, payload, "sample_creatives"));
+  const thumb =
+    httpUrl(text(picked(row, payload, "creative_thumb_url"))) ?? samples[0]?.thumb_url ?? null;
+  const copy =
+    text(picked(row, payload, "ad_copy")) ?? text(payload["hook"]) ?? text(row["hook"]) ?? null;
   return {
-    offer_name: offer.offer_name?.trim() || "Oferta sem nome",
-    niche: offer.niche,
-    advertiser: offer.advertiser,
-    active_ads: offer.active_ads,
-    verified_price: offer.verified_price,
-    currency: offer.currency,
-    distinct_searches: offer.distinct_searches,
-    hot_score: offer.hot_score,
-    landing_url: httpUrl(offer.landing_url),
-    ad_library_url: httpUrl(offer.ad_library_url),
-    months_running: offer.months_running,
+    page_id: pageId,
+    offer_name:
+      text(picked(row, payload, "offer_name")) ??
+      text(picked(row, payload, "product")) ??
+      "Oferta sem nome",
+    niche: text(picked(row, payload, "niche")),
+    advertiser: text(picked(row, payload, "advertiser")) ?? text(payload["page_name"]),
+    page_avatar_url: httpUrl(text(picked(row, payload, "page_avatar_url"))),
+    ad_copy: copy,
+    cta_text: text(picked(row, payload, "cta_text")),
+    creative_thumb_url: thumb,
+    creative_type:
+      creativeType(picked(row, payload, "creative_type")) ?? samples[0]?.media_type ?? null,
+    sample_creatives: samples,
+    active_ads: num(picked(row, payload, "active_ads")),
+    months_running: num(picked(row, payload, "months_running")),
+    earliest_start: text(picked(row, payload, "earliest_start")),
+    verified_price: moneyValue(picked(row, payload, "verified_price")),
+    price: moneyValue(picked(row, payload, "price")),
+    price_status: text(picked(row, payload, "price_status")),
+    currency: text(picked(row, payload, "currency")),
+    checkout_platform: text(picked(row, payload, "checkout_platform")),
+    checkout_url: httpUrl(text(picked(row, payload, "checkout_url"))),
+    funnel: text(picked(row, payload, "funnel")),
+    landing_url: httpUrl(text(picked(row, payload, "landing_url"))),
+    ad_library_url: httpUrl(text(picked(row, payload, "ad_library_url"))),
+    example_ad_url: httpUrl(text(picked(row, payload, "example_ad_url"))),
+    distinct_searches: num(picked(row, payload, "distinct_searches")),
+    times_seen: num(picked(row, payload, "times_seen")),
+    hot_score: num(picked(row, payload, "hot_score")),
+    score: num(picked(row, payload, "score")),
+    face_dependent: text(picked(row, payload, "face_dependent")),
+    last_seen: text(picked(row, payload, "last_seen")),
+    status: status ?? null,
   };
 }
 
+export function hotToTile(offer: HotOffer): TileOffer {
+  return tileFromSources(offer as unknown as Record<string, unknown>, offer.payload, offer.page_id);
+}
+
 export function liveToTile(offer: LiveOffer): TileOffer {
-  return {
-    offer_name: offer.offer_name,
-    niche: offer.niche,
-    advertiser: offer.advertiser,
-    active_ads: offer.active_ads,
-    verified_price: offer.verified_price,
-    currency: offer.currency,
-    landing_url: offer.landing_url,
-    ad_library_url: offer.ad_library_url,
-    months_running: offer.months_running,
-    status: offer.status,
-  };
+  return offer;
+}
+
+export function isVerifiedPrice(status: string | null | undefined): boolean {
+  return Boolean(status?.toLowerCase().startsWith("verified"));
+}
+
+export function isTrending(offer: Pick<TileOffer, "distinct_searches" | "hot_score">): boolean {
+  return (offer.distinct_searches ?? 0) > 1 || (offer.hot_score ?? 0) >= 60;
+}
+
+export function watchUrl(
+  offer: Pick<TileOffer, "example_ad_url" | "ad_library_url">,
+): string | null {
+  return offer.example_ad_url ?? offer.ad_library_url;
 }
 
 export function httpUrl(value: string | null | undefined): string | null {
@@ -192,19 +325,8 @@ export function liveOfferFromRow(row: JobOffer): LiveOffer | null {
   const nested = asRecord(payload["offer"]);
   const src = Object.keys(nested).length > 0 ? { ...payload, ...nested } : payload;
   return {
-    page_id: row.page_id,
-    status: row.status,
+    ...tileFromSources({}, src, row.page_id, row.status),
     rank: row.rank,
-    offer_name:
-      text(src["offer_name"]) ?? text(src["name"]) ?? text(src["product"]) ?? "Oferta encontrada",
-    niche: text(src["niche"]),
-    advertiser: text(src["advertiser"]) ?? text(src["page_name"]),
-    landing_url: httpUrl(text(src["landing_url"])),
-    ad_library_url: httpUrl(text(src["ad_library_url"])),
-    verified_price: (src["verified_price"] as string | number | null) ?? null,
-    currency: text(src["currency"]),
-    active_ads: num(src["active_ads"]),
-    months_running: num(src["months_running"]),
   };
 }
 
@@ -303,9 +425,7 @@ export function searchErrorMessage(message: string): string {
 export async function fetchHotOffers(): Promise<HotOffer[]> {
   const { data, error } = await supabase
     .from("hot_offers")
-    .select(
-      "page_id, niche, offer_name, advertiser, landing_url, verified_price, price_status, currency, checkout_platform, ad_library_url, active_ads, months_running, score, times_seen, distinct_searches, first_seen, last_seen, hot_score, payload, updated_at",
-    )
+    .select("*")
     .order("hot_score", { ascending: false })
     .limit(200);
   if (error) throw new Error(error.message);

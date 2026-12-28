@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyEventCounters, liveOfferFromRow } from "@/lib/minely";
+import { applyEventCounters, hotToTile, liveOfferFromRow } from "@/lib/minely";
 
 describe("live offers", () => {
   it("reads a provisional offer from the job payload", () => {
@@ -33,6 +33,52 @@ describe("live offers", () => {
         updated_at: null,
       }),
     ).toBeNull();
+  });
+});
+
+describe("creative fields", () => {
+  it("prefers the hot offer column and falls back to the payload", () => {
+    const tile = hotToTile({
+      page_id: "p1",
+      niche: "Velas",
+      offer_name: "Curso",
+      advertiser: "Ateliê",
+      landing_url: null,
+      verified_price: null,
+      price_status: "verified",
+      currency: "BRL",
+      checkout_platform: "Hotmart",
+      ad_library_url: null,
+      active_ads: 12,
+      months_running: 4,
+      score: null,
+      times_seen: null,
+      distinct_searches: 3,
+      first_seen: null,
+      last_seen: null,
+      hot_score: 80,
+      updated_at: null,
+      creative_thumb_url: "https://cdn.example.com/top.jpg",
+      payload: {
+        creative_thumb_url: "https://cdn.example.com/payload.jpg",
+        hook: "Aprenda a fazer velas em casa.",
+        page_avatar_url: "https://cdn.example.com/avatar.jpg",
+        cta_text: "Saiba mais",
+        sample_creatives: [
+          {
+            thumb_url: "https://cdn.example.com/a.jpg",
+            media_type: "image",
+            ad_url: "https://example.com/ad",
+            copy: "Primeiro criativo",
+          },
+        ],
+      },
+    });
+    expect(tile.creative_thumb_url).toBe("https://cdn.example.com/top.jpg");
+    expect(tile.ad_copy).toBe("Aprenda a fazer velas em casa.");
+    expect(tile.page_avatar_url).toBe("https://cdn.example.com/avatar.jpg");
+    expect(tile.cta_text).toBe("Saiba mais");
+    expect(tile.sample_creatives).toHaveLength(1);
   });
 });
 

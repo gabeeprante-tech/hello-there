@@ -1,8 +1,32 @@
 import { useMemo, useState } from "react";
 
 import { OfferTile } from "@/components/app/offer-tile";
-import { hotToTile, type HotOffer } from "@/lib/minely";
+import { hotToTile, isVerifiedPrice, type HotOffer, type TileOffer } from "@/lib/minely";
 import { normalize } from "@/lib/offers";
+import { cn } from "@/lib/utils";
+
+type SortKey = "hot" | "ads" | "months" | "recent";
+type MediaKey = "all" | "video" | "image";
+
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: "hot", label: "Mais quentes" },
+  { id: "ads", label: "Mais anúncios ativos" },
+  { id: "months", label: "Mais tempo rodando" },
+  { id: "recent", label: "Mais recentes" },
+];
+
+function stamp(value: string | null): number {
+  if (!value) return 0;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function mediaOf(offer: TileOffer): "video" | "image" | "other" {
+  const type = offer.creative_type ?? offer.sample_creatives[0]?.media_type ?? null;
+  if (type === "video") return "video";
+  if (type === "image" || type === "carousel") return "image";
+  return "other";
+}
 
 export function HotFeed({
   offers,
@@ -17,82 +41,110 @@ export function HotFeed({
 }) {
   const [query, setQuery] = useState(initialNiche ?? "");
   const [niche, setNiche] = useState<string | null>(null);
+  const [sort, setSort] = useState<SortKey>("hot");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [media, setMedia] = useState<MediaKey>("all");
+
+  const tiles = useMemo(() => offers.map(hotToTile), [offers]);
 
   const niches = useMemo(() => {
     const seen = new Set<string>();
     const list: string[] = [];
-    for (const offer of offers) {
+    for (const offer of tiles) {
       const name = offer.niche?.trim();
       if (!name || seen.has(normalize(name))) continue;
       seen.add(normalize(name));
       list.push(name);
     }
     return list;
-  }, [offers]);
+  }, [tiles]);
 
   const visible = useMemo(() => {
     const q = normalize(query);
-    return offers.filter((offer) => {
+    const filtered = tiles.filter((offer) => {
       if (niche && normalize(offer.niche ?? "") !== normalize(niche)) return false;
+      if (verifiedOnly && !isVerifiedPrice(offer.price_status)) return false;
+      if (media !== "all" && mediaOf(offer) !== media) return false;
       if (!q) return true;
       const hay = normalize(
-        `${offer.offer_name ?? ""} ${offer.advertiser ?? ""} ${offer.niche ?? ""}`,
+        `${offer.offer_name} ${offer.advertiser ?? ""} ${offer.niche ?? ""} ${offer.ad_copy ?? ""}`,
       );
       return hay.includes(q);
     });
-  }, [offers, query, niche]);
+    return filtered.sort((a, b) => {
+      if (sort === "ads") return (b.active_ads ?? -1) - (a.active_ads ?? -1);
+      if (sort === "months") return (b.months_running ?? -1) - (a.months_running ?? -1);
+      if (sort === "recent") return stamp(b.last_seen) - stamp(a.last_seen);
+      return (b.hot_score ?? -1) - (a.hot_score ?? -1);
+    });
+  }, [tiles, query, niche, verifiedOnly, media, sort]);
 
   return (
     <section>
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="type-eyebrow">Descoberta</p>
-          <h1 className="type-h2 mt-2">Ofertas quentes</h1>
-          <p className="mt-2 max-w-[46ch] text-base text-fg-secondary">
-            O que mais aparece nas buscas, ordenado pelo índice de calor. A lista não diz quem
-            pesquisou.
-          </p>
-        </div>
-        <label className="block w-full md:max-w-xs">
-          <span className="sr-only">Buscar no feed</span>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Oferta, anunciante ou nicho"
-            className="h-12 w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
-          />
-        </label>
+      <div>
+        <p className="type-eyebrow">Descoberta</p>
+        <h1 className="type-h2 mt-2">Ofertas quentes</h1>
+        <p className="mt-2 max-w-[52ch] text-base text-fg-secondary">
+          Criativos que seguem no ar, com o texto do anúncio e a página de vendas. A lista não diz
+          quem pesquisou.
+        </p>
       </div>
 
-      {niches.length > 0 && (
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setNiche(null)}
-            className={
-              niche == null
-                ? "h-10 shrink-0 rounded-full bg-accent px-3.5 text-sm text-on-accent"
-                : "h-10 shrink-0 rounded-full border border-hairline bg-surface-1 px-3.5 text-sm text-fg-secondary"
-            }
-          >
-            Todos
-          </button>
-          {niches.map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setNiche(name)}
-              className={
-                niche === name
-                  ? "h-10 shrink-0 rounded-full bg-accent px-3.5 text-sm text-on-accent"
-                  : "h-10 shrink-0 rounded-full border border-hairline bg-surface-1 px-3.5 text-sm text-fg-secondary"
-              }
+      <div className="sticky top-[7.4rem] z-20 -mx-4 mt-6 border-y border-hairline bg-bg/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <label className="block min-w-0 flex-1">
+            <span className="sr-only">Buscar no feed</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Oferta, anunciante, texto ou nicho"
+              className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
+            />
+          </label>
+          <label className="block lg:w-56">
+            <span className="sr-only">Ordenar</span>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg focus:border-accent/60 focus:outline-none"
             >
+              {SORTS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <Chip active={niche == null} onClick={() => setNiche(null)}>
+            Todos
+          </Chip>
+          {niches.map((name) => (
+            <Chip key={name} active={niche === name} onClick={() => setNiche(name)}>
               {name}
-            </button>
+            </Chip>
           ))}
         </div>
-      )}
+
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Chip active={verifiedOnly} onClick={() => setVerifiedOnly((value) => !value)}>
+            Só com preço verificado
+          </Chip>
+          {(
+            [
+              ["all", "Todos"],
+              ["video", "Vídeo"],
+              ["image", "Imagem"],
+            ] as const
+          ).map(([id, label]) => (
+            <Chip key={id} active={media === id} onClick={() => setMedia(id)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+      </div>
 
       {loading && <p className="mt-8 text-sm text-fg-secondary">Carregando ofertas quentes…</p>}
       {error && <p className="mt-8 text-sm text-warning">{error}</p>}
@@ -102,11 +154,36 @@ export function HotFeed({
         </p>
       )}
 
-      <div className="mt-6 grid gap-3 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((offer) => (
-          <OfferTile key={offer.page_id} offer={hotToTile(offer)} />
+          <OfferTile key={offer.page_id} offer={offer} />
         ))}
       </div>
     </section>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "h-9 shrink-0 rounded-full px-3.5 text-sm",
+        active
+          ? "bg-accent text-on-accent"
+          : "border border-hairline bg-surface-1 text-fg-secondary",
+      )}
+    >
+      {children}
+    </button>
   );
 }

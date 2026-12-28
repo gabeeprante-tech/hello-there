@@ -254,7 +254,7 @@ export function Ronda({
               : "Esta busca não trouxe ofertas."}
           </p>
         )}
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {liveOffers.map((offer) => {
             const fresh = offer.status === "final" && !seenFinal.current.has(offer.page_id);
             if (offer.status === "final") seenFinal.current.add(offer.page_id);
