@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { getScaleTier } from "@/lib/scale-tier";
+
 import {
   applyEventCounters,
   hotToTile,
@@ -137,5 +139,19 @@ describe("search counters", () => {
     expect(second.advertisers).toBe(4);
     expect(second.offers).toBe(1);
     expect(JSON.stringify(second)).not.toMatch(/user|email|quem/i);
+  });
+});
+
+describe("scale tiers", () => {
+  it("maps active ad counts onto the four scale tiers", () => {
+    expect(getScaleTier(837)?.id).toBe("hot");
+    expect(getScaleTier(300)?.label).toBe("HOT");
+    expect(getScaleTier(299)?.id).toBe("escalando");
+    expect(getScaleTier(100)?.label).toBe("ESCALANDO");
+    expect(getScaleTier(99)?.id).toBe("tracao");
+    expect(getScaleTier(30)?.label).toBe("TRAÇÃO");
+    expect(getScaleTier(29)?.id).toBe("inicio");
+    expect(getScaleTier(0)?.label).toBe("INÍCIO");
+    expect(getScaleTier(null)).toBeNull();
   });
 });

@@ -4,7 +4,9 @@ import { Bookmark, ChevronLeft, ChevronRight } from "lucide-react";
 import { SheetClose } from "@/components/app/sheet-close";
 import { useSavedOffers } from "@/hooks/use-saved-offers";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
+import { ScaleTierBadge } from "@/components/app/scale-tier-badge";
 import { formatDateBR, formatInt } from "@/lib/offers";
+import { activeAdsLabel } from "@/lib/scale-tier";
 import {
   formatMoney,
   isVerifiedPrice,
@@ -95,6 +97,17 @@ export function OfferDrawer({
               {offer.offer_name}
             </h2>
             <p className="mt-1 text-sm text-fg-secondary">{offer.advertiser || "Anunciante"}</p>
+            {offer.active_ads != null && (
+              <div className="mt-3 flex items-center gap-2">
+                <p>
+                  <span className="text-lg font-semibold tabular-nums text-fg">
+                    {formatInt(offer.active_ads)}
+                  </span>{" "}
+                  <span className="text-xs text-fg-muted">{activeAdsLabel(offer.active_ads)}</span>
+                </p>
+                <ScaleTierBadge activeAds={offer.active_ads} />
+              </div>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {canBrowse && (

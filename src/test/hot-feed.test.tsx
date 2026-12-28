@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HotFeed } from "@/components/app/hot-feed";
@@ -46,6 +46,20 @@ const offers = [
     active_ads: 8,
     hot_score: 40,
   }),
+  offer({
+    page_id: "rising",
+    offer_name: "Crochê para renda",
+    niche: "Crochê",
+    active_ads: 140,
+    hot_score: 70,
+  }),
+  offer({
+    page_id: "traction",
+    offer_name: "Bolos no pote",
+    niche: "Confeitaria",
+    active_ads: 48,
+    hot_score: 55,
+  }),
 ];
 
 describe("hot feed filters", () => {
@@ -70,24 +84,33 @@ describe("hot feed filters", () => {
 
   it("shows the market pulse and filters by niche, scale, and saved offers", () => {
     render(<HotFeed offers={offers} loading={false} error={null} />);
-    expect(screen.getByText(/2 ofertas escaladas/)).toBeInTheDocument();
-    expect(screen.getByText(/493 anúncios ativos/)).toBeInTheDocument();
-    expect(screen.getByText(/2 nichos/)).toBeInTheDocument();
+    expect(screen.getByText(/4 ofertas escaladas/)).toBeInTheDocument();
+    expect(screen.getByText(/681 anúncios ativos/)).toBeInTheDocument();
+    expect(screen.getByText(/4 nichos/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Renda extra · 1" }));
     expect(screen.getByText("Renda extra com IA")).toBeInTheDocument();
     expect(screen.queryByText("Curso de velas")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Todos" }));
-    fireEvent.click(screen.getByRole("button", { name: "100+ ativos" }));
-    expect(screen.getByText("Renda extra com IA")).toBeInTheDocument();
-    expect(screen.queryByText("Curso de velas")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "HOT" }));
+    expect(screen.getByRole("heading", { name: "Renda extra com IA" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Curso de velas" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "100+ ativos" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Salvar oferta" })[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "Escalando" }));
+    expect(screen.getByRole("heading", { name: "Crochê para renda" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Renda extra com IA" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tração" }));
+    expect(screen.getByRole("heading", { name: "Bolos no pote" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Crochê para renda" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tração" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Salvar oferta" })[0]!);
     fireEvent.click(screen.getByRole("button", { name: /Salvas/ }));
-    expect(screen.getByText("Curso de velas")).toBeInTheDocument();
-    expect(screen.queryByText("Renda extra com IA")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Renda extra com IA" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Curso de velas" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Crochê para renda" })).not.toBeInTheDocument();
   });
 
   it("offers the live mining bridge when a feed search finds few offers", () => {
@@ -105,7 +128,9 @@ describe("hot feed filters", () => {
     fireEvent.click(screen.getByRole("heading", { name: "Renda extra com IA" }));
     expect(screen.getByRole("dialog", { name: "Renda extra com IA" })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(screen.getByRole("dialog", { name: "Curso de velas" })).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Crochê para renda" });
+    expect(within(dialog).getByText("ESCALANDO")).toBeInTheDocument();
+    expect(within(dialog).getByText("anúncios ativos")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(screen.getByRole("dialog", { name: "Renda extra com IA" })).toBeInTheDocument();
   });

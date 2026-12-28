@@ -4,7 +4,9 @@ import { Bookmark, ChevronLeft, ChevronRight } from "lucide-react";
 import { OfferDrawer } from "@/components/app/offer-drawer";
 import { platformDot } from "@/components/product/offer-card";
 import { useSavedOffers } from "@/hooks/use-saved-offers";
+import { ScaleTierBadge } from "@/components/app/scale-tier-badge";
 import { formatInt } from "@/lib/offers";
+import { activeAdsLabel, getScaleTier } from "@/lib/scale-tier";
 import {
   formatMoney,
   isVerifiedPrice,
@@ -64,7 +66,7 @@ export function OfferTile({
     ? formatMoney(offer.verified_price ?? offer.price, offer.currency)
     : null;
   const adUrl = current?.ad_url ?? watchUrl(offer);
-  const highScale = (offer.active_ads ?? 0) >= 100;
+  const tier = getScaleTier(offer.active_ads);
   const bookmarked = saved.has(offer.page_id);
   const drawerOffers = siblings && siblings.length > 0 ? siblings : [offer];
   const drawerOffer = drawerOffers.find((item) => item.page_id === activeId) ?? offer;
@@ -92,7 +94,7 @@ export function OfferTile({
     <article
       className={cn(
         "offer-tile group flex min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-card transition-[border-color,box-shadow]",
-        highScale && "offer-tile-scale hover:border-accent/45",
+        tier?.id === "hot" && "offer-tile-hot hover:border-[#fb923c]/40",
         fresh && "offer-tile-fresh",
       )}
       onClick={openDrawer}
@@ -135,21 +137,6 @@ export function OfferTile({
             ))}
           </div>
         )}
-
-        <div className="absolute left-2 top-4 flex max-w-[58%] flex-wrap gap-1.5">
-          {offer.active_ads != null && (
-            <span
-              className={cn(
-                "inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium backdrop-blur-md",
-                highScale
-                  ? "offer-scale-badge bg-accent/90 text-on-accent"
-                  : "bg-black/55 text-white",
-              )}
-            >
-              {formatInt(offer.active_ads)} ativos
-            </span>
-          )}
-        </div>
 
         <div className="absolute right-2 top-4 flex items-center gap-1.5">
           {mediaLabel(media) && (
@@ -207,6 +194,19 @@ export function OfferTile({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col px-3.5 py-3">
+        {offer.active_ads != null && (
+          <div className="mb-2.5 flex items-end justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+            <p className="min-w-0 leading-none">
+              <span className="block text-[17px] font-semibold tabular-nums text-fg">
+                {formatInt(offer.active_ads)}
+              </span>
+              <span className="mt-1 block text-xs text-fg-muted">
+                {activeAdsLabel(offer.active_ads)}
+              </span>
+            </p>
+            <ScaleTierBadge activeAds={offer.active_ads} />
+          </div>
+        )}
         <div className="flex min-w-0 items-center gap-2">
           <Avatar name={offer.advertiser} src={offer.page_avatar_url} />
           <p className="min-w-0 truncate text-sm text-fg">{offer.advertiser || "Anunciante"}</p>

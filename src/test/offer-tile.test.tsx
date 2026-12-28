@@ -34,7 +34,10 @@ describe("offer card", () => {
     render(<OfferTile offer={base} />);
     expect(screen.getByText("Ateliê Norte")).toBeInTheDocument();
     expect(screen.getByText("Curso de velas")).toBeInTheDocument();
-    expect(screen.getByText("37 ativos")).toBeInTheDocument();
+    expect(screen.getByText("37")).toBeInTheDocument();
+    expect(screen.getByText("anúncios ativos")).toBeInTheDocument();
+    expect(screen.getByText("TRAÇÃO")).toBeInTheDocument();
+    expect(screen.queryByText("37 ativos")).not.toBeInTheDocument();
     expect(screen.getByText("6 meses")).toBeInTheDocument();
     expect(screen.queryByText(/Patrocinado/)).not.toBeInTheDocument();
     expect(screen.getByText("Abrir criativo na Biblioteca")).toBeInTheDocument();

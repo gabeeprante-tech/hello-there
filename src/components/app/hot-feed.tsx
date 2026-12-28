@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
   BadgeDollarSign,
   Bookmark,
   Clock,
   Flame,
   GalleryHorizontalEnd,
   Image,
-  Layers,
   LayoutGrid,
   Play,
   RotateCcw,
@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Tag,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ import { useSavedOffers } from "@/hooks/use-saved-offers";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { hotToTile, isVerifiedPrice, type HotOffer, type TileOffer } from "@/lib/minely";
 import { formatInt, normalize } from "@/lib/offers";
+import { getScaleTier, type ScaleTierId } from "@/lib/scale-tier";
 import { cn } from "@/lib/utils";
 
 type SortKey = "hot" | "ads" | "months" | "recent";
@@ -35,7 +37,7 @@ const DENSITY_KEY = "minely:feed-density:v1";
 
 const SORTS: { id: SortKey; label: string; icon: LucideIcon }[] = [
   { id: "hot", label: "Mais quentes", icon: Flame },
-  { id: "ads", label: "Mais anúncios ativos", icon: Layers },
+  { id: "ads", label: "Mais anúncios ativos", icon: TrendingUp },
   { id: "months", label: "Mais tempo rodando", icon: Clock },
   { id: "recent", label: "Mais recentes", icon: Sparkles },
 ];
@@ -83,7 +85,7 @@ export function HotFeed({
   const [niche, setNiche] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>("hot");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [highScaleOnly, setHighScaleOnly] = useState(false);
+  const [tier, setTier] = useState<ScaleTierId | null>(null);
   const [savedOnly, setSavedOnly] = useState(false);
   const [media, setMedia] = useState<MediaKey>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -109,7 +111,7 @@ export function HotFeed({
   const activeFilters =
     (niche ? 1 : 0) +
     (verifiedOnly ? 1 : 0) +
-    (highScaleOnly ? 1 : 0) +
+    (tier ? 1 : 0) +
     (savedOnly ? 1 : 0) +
     (media !== "all" ? 1 : 0) +
     (sort !== "hot" ? 1 : 0);
@@ -139,7 +141,7 @@ export function HotFeed({
     const filtered = tiles.filter((offer) => {
       if (niche && normalize(offer.niche ?? "") !== normalize(niche)) return false;
       if (verifiedOnly && !isVerifiedPrice(offer.price_status)) return false;
-      if (highScaleOnly && (offer.active_ads ?? 0) < 100) return false;
+      if (tier && getScaleTier(offer.active_ads)?.id !== tier) return false;
       if (savedOnly && !saved.ids.includes(offer.page_id)) return false;
       if (media !== "all" && mediaOf(offer) !== media) return false;
       if (!q) return true;
@@ -154,7 +156,7 @@ export function HotFeed({
       if (sort === "recent") return stamp(b.last_seen) - stamp(a.last_seen);
       return (b.hot_score ?? -1) - (a.hot_score ?? -1);
     });
-  }, [tiles, query, niche, verifiedOnly, highScaleOnly, savedOnly, saved.ids, media, sort]);
+  }, [tiles, query, niche, verifiedOnly, tier, savedOnly, saved.ids, media, sort]);
 
   const mineQuery = query.trim();
   const showMineBridge = Boolean(onMineQuery && mineQuery && visible.length <= 2);
@@ -168,7 +170,7 @@ export function HotFeed({
     setQuery("");
     setNiche(null);
     setVerifiedOnly(false);
-    setHighScaleOnly(false);
+    setTier(null);
     setSavedOnly(false);
     setMedia("all");
     setSort("hot");
@@ -208,11 +210,25 @@ export function HotFeed({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Chip
-          active={highScaleOnly}
-          icon={Layers}
-          onClick={() => setHighScaleOnly((value) => !value)}
+          active={tier === "hot"}
+          icon={Flame}
+          onClick={() => setTier((value) => (value === "hot" ? null : "hot"))}
         >
-          100+ ativos
+          HOT
+        </Chip>
+        <Chip
+          active={tier === "escalando"}
+          icon={TrendingUp}
+          onClick={() => setTier((value) => (value === "escalando" ? null : "escalando"))}
+        >
+          Escalando
+        </Chip>
+        <Chip
+          active={tier === "tracao"}
+          icon={Activity}
+          onClick={() => setTier((value) => (value === "tracao" ? null : "tracao"))}
+        >
+          Tração
         </Chip>
         <Chip
           active={verifiedOnly}
