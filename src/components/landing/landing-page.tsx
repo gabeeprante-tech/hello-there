@@ -7,26 +7,23 @@ import {
   type CSSProperties,
 } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
+import { Check, Lock, X } from "lucide-react";
 
-import {
-  BRAND_DESCRIPTION,
-  BRAND_NAME,
-  BRAND_TAGLINE,
-  DEFAULT_DEMO_NICHE,
-  SUGGESTED_NICHES,
-} from "@/config/brand";
+import { DEFAULT_DEMO_NICHE, SUGGESTED_NICHES } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
 import type { LandingData } from "@/lib/landing.server";
-import { formatDateBR, slugify, type OfferCardData } from "@/lib/offers";
+import { formatDateBR, formatInt, slugify, type OfferCardData } from "@/lib/offers";
 import { analysisSteps, joinAnd, knownNiches, resolveNiche, samplesForNiche } from "@/lib/search";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { cn } from "@/lib/utils";
 
 import { AdsLibraryDemo } from "@/components/landing/ads-library-demo";
+import { LandingBento } from "@/components/landing/landing-bento";
+import { ScaleTierBadge } from "@/components/app/scale-tier-badge";
 import { Composer, SuggestionChips } from "@/components/product/composer";
-import { OfferCard } from "@/components/product/offer-card";
+import { PlatformBadge, PriceRow } from "@/components/product/offer-card";
 import { StatTile } from "@/components/product/states";
+import { activeAdsLabel } from "@/lib/scale-tier";
 import { TopNav } from "@/components/product/top-nav";
 import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
 
@@ -218,7 +215,7 @@ export function LandingPage({
       <div className="page-mesh" aria-hidden="true" />
       <TopNav />
       <main className="relative z-[1]">
-        <section className="hero-screen relative min-h-svh md:h-svh">
+        <section className="hero-screen relative min-h-svh">
           <Aurora />
           <div className="hero-copy relative z-10 flex flex-col items-center page-x text-center md:h-full md:justify-center md:pb-6 md:pt-16">
             <p className="live-pill">
@@ -226,23 +223,28 @@ export function LandingPage({
                 className="live-dot size-1.5 shrink-0 rounded-full bg-accent"
                 aria-hidden="true"
               />
-              <span className="md:hidden">Ao vivo · Ads da Meta</span>
-              <span className="hidden md:inline">Ao vivo · Biblioteca de Anúncios da Meta</span>
+              <span className="md:hidden">Ao vivo · 4 agentes na Meta</span>
+              <span className="hidden md:inline">
+                4 agentes em paralelo · Biblioteca da Meta ao vivo
+              </span>
             </p>
             <h1 className="type-display hero-title w-full max-w-[1120px] text-fg md:mt-6">
-              {BRAND_TAGLINE.split(" ").map((word, index, words) => (
-                <span
-                  key={`${word}-${index}`}
-                  className="hero-word"
-                  style={{ "--i": index } as CSSProperties}
-                >
-                  {word}
-                  {index < words.length - 1 ? "\u00A0" : ""}
-                </span>
-              ))}
+              {"Descubra as ofertas que estão imprimindo dinheiro agora."
+                .split(" ")
+                .map((word, index, words) => (
+                  <span
+                    key={`${word}-${index}`}
+                    className="hero-word"
+                    style={{ "--i": index } as CSSProperties}
+                  >
+                    {word}
+                    {index < words.length - 1 ? "\u00A0" : ""}
+                  </span>
+                ))}
             </h1>
-            <p className="hero-sub mx-auto max-w-[600px] type-body-lg text-fg-secondary md:mt-5">
-              {BRAND_DESCRIPTION}
+            <p className="hero-sub mx-auto max-w-[640px] type-body-lg text-fg-secondary md:mt-5">
+              4 agentes de IA varrem a Biblioteca da Meta, abrem páginas de vendas e checkouts, e
+              entregam só o que já provou escala — com preço real conferido.
             </p>
             <div className="hero-composer composer-stage composer-live w-full max-w-[720px] md:mt-10">
               <div className="aurora-core" />
@@ -260,6 +262,9 @@ export function LandingPage({
               />
             </div>
             <SuggestionChips className="hero-chips md:mt-4" active={view.niche} onSelect={onChip} />
+            <p className="mt-4 text-xs text-fg-muted md:text-sm">
+              100 tokens grátis ao criar conta · Sem cartão · Preço conferido no checkout
+            </p>
           </div>
         </section>
 
@@ -269,23 +274,24 @@ export function LandingPage({
           className="demo-section reveal page-x scroll-mt-20 pb-16 pt-16 md:pb-14 md:pt-20"
         >
           <div className="mx-auto w-full max-w-[960px]">
-            <p className="type-eyebrow mb-3 text-center">Demonstração</p>
+            <p className="type-eyebrow mb-3 text-center">Mineração ao vivo</p>
             <h2 className="demo-title mx-auto max-w-[22ch] text-center">
-              A IA encontra o que já está escalando.
+              Enquanto outros rolam abas, a IA varre milhares de anúncios.
             </h2>
-            <p className="mx-auto mt-3 max-w-[460px] text-center text-base text-fg-secondary">
-              Enquanto você olha, {BRAND_NAME} percorre a Biblioteca e marca as ofertas que seguem
-              no ar.
+            <p className="mx-auto mt-3 max-w-[520px] text-center text-base text-fg-secondary">
+              Você digita o nicho. Os agentes filtram ruído, conferem o checkout e rankeiam quem
+              sustenta escala.
             </p>
             <AdsLibraryDemo query={view.niche} />
           </div>
         </section>
 
         <Stats run={data.run} />
-        <How />
+        <LandingBento />
+        <Comparison />
         <RealResults samples={data.samples} runDate={data.run?.run_date} />
         <Pricing />
-        <Faq run={data.run} known={known} />
+        <Faq known={known} />
         <FinalCta />
       </main>
       <footer className="page-x border-t border-hairline pt-10 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
@@ -355,36 +361,48 @@ function Stats({ run }: { run: LandingData["run"] }) {
   );
 }
 
-const STEPS = [
-  [
-    "01",
-    "Varredura da Biblioteca de Anúncios",
-    "Encontramos todos os anunciantes ativos do nicho.",
-  ],
-  [
-    "02",
-    "Leitura de páginas e checkouts",
-    "Lemos a página de vendas e o checkout para confirmar produto e preço.",
-  ],
-  ["03", "Ranking por escala", "Cruzamos volume de anúncios e tempo no ar para achar quem escala."],
-] as const;
-
-function How() {
+function Comparison() {
+  const manual = [
+    "2–3 horas rolando a Biblioteca sem filtro",
+    "Sem saber se a oferta ainda vende ou morreu ontem",
+    "Preço escondido atrás de VSL de 40 minutos",
+    "Planilhas soltas e criativos perdidos",
+  ];
+  const minely = [
+    "4 agentes varrendo e filtrando em paralelo",
+    "Classificação automática HOT / ESCALANDO / TRAÇÃO por volume e tempo no ar",
+    "Preço e plataforma de checkout conferidos na página",
+    "Swipe file salvo com 1 clique e busca ao vivo em qualquer nicho",
+  ];
   return (
-    <section id="como-funciona" className="section-y reveal page-x">
-      <div className="mx-auto max-w-[1120px]">
-        <h2 className="type-h2 mx-auto max-w-[16ch] text-center md:max-w-none">
-          Do anúncio ao ranking, feito pela IA.
-        </h2>
-        <ol className="reveal-stagger mt-16 grid gap-14 md:mt-24 md:grid-cols-3 md:gap-16">
-          {STEPS.map(([n, title, text]) => (
-            <li key={n} className="min-w-0">
-              <p className="type-num text-[40px] text-accent">{n}</p>
-              <h3 className="type-h3 mt-4 text-fg">{title}</h3>
-              <p className="mt-3 max-w-[36ch] text-base text-fg-secondary">{text}</p>
-            </li>
-          ))}
-        </ol>
+    <section className="section-y reveal page-x">
+      <div className="mx-auto grid max-w-[1120px] gap-4 md:grid-cols-2">
+        <article className="rounded-2xl border border-white/[0.08] bg-surface-1 p-5 md:p-6">
+          <h2 className="text-lg font-semibold text-fg-secondary">Garimpando na mão</h2>
+          <ul className="mt-5 grid gap-3">
+            {manual.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm text-fg-secondary">
+                <X aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fg-muted" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </article>
+        <article className="relative overflow-hidden rounded-2xl border border-accent/30 bg-surface-1 p-5 md:p-6">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-[radial-gradient(ellipse_at_50%_0%,rgba(91,140,255,0.22),transparent_72%)]"
+            aria-hidden="true"
+          />
+          <h2 className="relative text-lg font-semibold text-fg">Com o Minely</h2>
+          <ul className="relative mt-5 grid gap-3">
+            {minely.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm text-fg">
+                <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </article>
       </div>
     </section>
   );
@@ -413,20 +431,20 @@ function RealResults({
         )}
         <div className="mt-12 space-y-3 md:mt-16 md:space-y-4">
           {open.map((offer) => (
-            <OfferCard key={offer.id} offer={offer} to="/auth" nicho={slugify(offer.niche)} />
+            <ResultCard key={offer.id} offer={offer} />
           ))}
         </div>
         {locked.length > 0 && (
           <div className="relative mt-4">
             <div className="space-y-3 blur-md md:space-y-4" aria-hidden="true">
               {locked.map((offer) => (
-                <OfferCard key={offer.id} offer={offer} />
+                <ResultCard key={offer.id} offer={offer} locked />
               ))}
             </div>
             <div className="absolute inset-0 flex items-center justify-center">
-              <Link to="/auth" className={primaryClass}>
+              <Link to="/auth" search={{ modo: "criar" }} className={primaryClass}>
                 <Lock className="size-4" />
-                Ver lista completa
+                Desbloquear feed completo com 100 tokens grátis
               </Link>
             </div>
           </div>
@@ -436,48 +454,168 @@ function RealResults({
   );
 }
 
+function ResultCard({ offer, locked = false }: { offer: OfferCardData; locked?: boolean }) {
+  const body = (
+    <>
+      <div className="flex items-end justify-between gap-3">
+        <p className="leading-none">
+          <span className="block text-[22px] font-semibold tabular-nums text-fg">
+            {formatInt(offer.active_ads)}
+          </span>
+          <span className="mt-1 block text-xs text-fg-muted">
+            {offer.active_ads == null ? "anúncios ativos" : activeAdsLabel(offer.active_ads)}
+          </span>
+        </p>
+        <ScaleTierBadge activeAds={offer.active_ads} />
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="type-caption text-fg-muted">#{String(offer.rank).padStart(2, "0")}</span>
+        <span className="type-eyebrow truncate text-right">{offer.niche}</span>
+      </div>
+      <h3 className="type-h3 mt-3 truncate text-fg">{offer.advertiser}</h3>
+      <p className="mt-1 line-clamp-2 text-base text-fg-secondary">
+        {offer.product?.trim() || "—"}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <PriceRow offer={offer} />
+        <PlatformBadge name={offer.checkout_platform} />
+      </div>
+    </>
+  );
+  const className =
+    "block w-full min-w-0 rounded-xl border border-white/[0.08] bg-surface-1 p-5 text-left shadow-card";
+  if (locked) return <div className={className}>{body}</div>;
+  return (
+    <Link to="/auth" search={{ nicho: slugify(offer.niche) }} className={className}>
+      {body}
+    </Link>
+  );
+}
+
+const PLANS = [
+  {
+    name: "Starter",
+    price: "R$ 79",
+    tokens: "250 tokens/mês",
+    featured: false,
+    points: [
+      "Feed completo de ofertas quentes",
+      "2 buscas ao vivo em nichos novos, ou 10 em cache",
+      "Swipe file ilimitado",
+    ],
+  },
+  {
+    name: "Pro",
+    price: "R$ 199",
+    tokens: "800 tokens/mês",
+    featured: true,
+    points: [
+      "Tudo do Starter",
+      "Até 8 buscas ao vivo em nichos novos, ou 32 em cache",
+      "Prioridade na fila de mineração",
+    ],
+  },
+  {
+    name: "Escala",
+    price: "R$ 499",
+    tokens: "2.200 tokens/mês",
+    featured: false,
+    points: [
+      "Para operações e agências",
+      "Até 22 buscas ao vivo em nichos novos, ou 88 em cache",
+      "Maior volume de monitoramento",
+    ],
+  },
+] as const;
+
 function Pricing() {
   return (
     <section id="precos" className="section-y reveal page-x">
-      <div className="mx-auto max-w-[480px] rounded-xl border border-hairline bg-surface-1 px-6 py-12 text-center shadow-card md:px-10 md:py-16">
-        <h2 className="type-h2">Comece agora</h2>
-        <p className="mt-4 text-base text-fg-secondary">
-          Crie a conta e veja as ofertas quentes. Os 100 tokens de boas-vindas já entram no saldo.
+      <div className="mx-auto max-w-[1120px]">
+        <h2 className="type-h2 text-center">Planos</h2>
+        <p className="mx-auto mt-4 max-w-[42ch] rounded-full border border-white/[0.08] bg-surface-1 px-4 py-2 text-center text-sm text-fg-secondary">
+          Toda conta nasce com 100 tokens grátis · 100 tokens por nicho novo · 25 tokens em nicho em
+          cache
         </p>
-        <Link to="/auth" search={{ modo: "criar" }} className={`${primaryClass} mt-8`}>
-          Criar conta grátis — 100 tokens inclusos
-        </Link>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {PLANS.map((plan) => (
+            <article
+              key={plan.name}
+              className={cn(
+                "relative overflow-hidden rounded-2xl border bg-surface-1 p-5 md:p-6",
+                plan.featured ? "border-accent/40" : "border-white/[0.08]",
+              )}
+            >
+              {plan.featured && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-[radial-gradient(ellipse_at_50%_0%,rgba(91,140,255,0.2),transparent_72%)]"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="relative flex items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold text-fg">{plan.name}</h3>
+                {plan.featured && (
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
+                    Mais escolhido
+                  </span>
+                )}
+              </div>
+              <p className="relative mt-4 text-3xl font-semibold text-fg">
+                {plan.price}
+                <span className="text-base font-normal text-fg-muted"> /mês</span>
+              </p>
+              <p className="relative mt-1 text-sm text-fg-secondary">{plan.tokens}</p>
+              <ul className="relative mt-5 grid gap-2">
+                {plan.points.map((point) => (
+                  <li key={point} className="flex items-start gap-2 text-sm text-fg-secondary">
+                    <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/auth"
+                search={{ modo: "criar" }}
+                className={`${primaryClass} relative mt-6 w-full`}
+              >
+                Começar grátis com 100 tokens
+              </Link>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-function Faq({ run, known }: { run: LandingData["run"]; known: string[] }) {
+function Faq({ known }: { known: string[] }) {
   const niches = joinAnd(known);
   const items = [
     {
-      q: "O que é uma oferta escalada?",
-      a: "Uma oferta que mantém muitos anúncios ativos por meses. Volume alto e tempo no ar longo indicam que ela continua vendendo.",
+      q: "Qual a diferença do Minely para mineradores com banco parado?",
+      a: "O Minely minera o nicho ao vivo. Quatro agentes varrem a Biblioteca da Meta, abrem a página e o checkout, e só então classificam a oferta.",
     },
     {
-      q: "De onde vêm os dados?",
-      a: "Da Biblioteca de Anúncios pública da Meta. A IA lê os anúncios, as páginas de venda e os checkouts.",
+      q: "Como funcionam os tokens?",
+      a: "Toda conta nasce com 100 tokens grátis. Um nicho novo usa 100 tokens. Um nicho em cache usa 25 tokens.",
     },
     {
-      q: "Os preços são confiáveis?",
+      q: "Os preços são realmente conferidos?",
       a: "Só mostramos o preço quando ele foi conferido no checkout ou na página. Se não deu para confirmar, aparece “ver na página”. Nunca estimamos.",
     },
     {
-      q: "Com que frequência atualiza?",
-      a: run?.run_date
-        ? `A coleta em tela é de ${formatDateBR(run.run_date)}. Cada nova rodada substitui a anterior — a data aparece junto dos resultados.`
-        : "Cada nova rodada substitui a anterior. A data aparece junto dos resultados.",
+      q: "O que significam HOT, ESCALANDO e TRAÇÃO?",
+      a: "HOT é oferta com 300 ou mais anúncios ativos. ESCALANDO fica entre 100 e 299. TRAÇÃO fica entre 30 e 99. Abaixo disso, a oferta aparece como INÍCIO.",
+    },
+    {
+      q: "Posso testar antes de pagar?",
+      a: "Sim. Crie a conta e use os 100 tokens grátis para ver o feed e fazer a primeira mineração.",
     },
     {
       q: "Quais nichos estão disponíveis?",
       a: niches
-        ? `Nesta coleta: ${niches}. Outros nichos entram conforme a mineração avança.`
-        : "Os nichos entram conforme a mineração avança.",
+        ? `Nesta coleta: ${niches}. Qualquer outro nicho pode ser minerado ao vivo.`
+        : "Qualquer nicho pode ser minerado ao vivo.",
     },
   ];
 
@@ -513,7 +651,7 @@ function FinalCta() {
     <section className="relative section-y overflow-hidden page-x">
       <Aurora size="sm" />
       <div className="relative mx-auto max-w-[760px] text-center">
-        <h2 className="type-h2">Pare de adivinhar. Veja o que já está vendendo.</h2>
+        <h2 className="type-h2">Descubra as ofertas que estão imprimindo dinheiro agora.</h2>
         <Link to="/auth" search={{ modo: "criar" }} className={`${primaryClass} mt-10`}>
           Criar conta grátis — 100 tokens inclusos
         </Link>
