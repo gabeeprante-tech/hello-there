@@ -337,7 +337,7 @@ export function MiningTelemetry({
   const showSkeletons = queued && metrics.every((metric) => metric.value <= 0);
 
   return (
-    <div className="mining-panel relative mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-3">
+    <div className="mining-panel relative isolate mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-3">
       <div className="flex items-center justify-between gap-3 text-sm text-fg-secondary">
         <span>{status === "queued" ? "Na fila" : "Minerando…"}</span>
         {!indeterminate && (
