@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import { Bookmark, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { SheetClose } from "@/components/app/sheet-close";
+import { useSavedOffers } from "@/hooks/use-saved-offers";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { formatDateBR, formatInt } from "@/lib/offers";
 import {
@@ -10,16 +12,60 @@ import {
   watchUrl,
   type TileOffer,
 } from "@/lib/minely";
+import { cn } from "@/lib/utils";
 
-export function OfferDrawer({ offer, onClose }: { offer: TileOffer; onClose: () => void }) {
+export function OfferDrawer({
+  offer,
+  offers,
+  onOfferChange,
+  onClose,
+}: {
+  offer: TileOffer;
+  offers?: TileOffer[];
+  onOfferChange?: (offer: TileOffer) => void;
+  onClose: () => void;
+}) {
   useScrollLock(true);
+  const saved = useSavedOffers();
+  const list = offers && offers.length > 0 ? offers : [offer];
+  const index = Math.max(
+    0,
+    list.findIndex((item) => item.page_id === offer.page_id),
+  );
+  const canBrowse = list.length > 1 && onOfferChange != null;
+  const bookmarked = saved.has(offer.page_id);
+
+  function move(delta: number) {
+    if (!canBrowse || !onOfferChange) return;
+    const next = list[(index + delta + list.length) % list.length];
+    if (next) onOfferChange(next);
+  }
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        move(-1);
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        move(1);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
 
   const price = isVerifiedPrice(offer.price_status)
     ? formatMoney(offer.verified_price ?? offer.price, offer.currency)
@@ -50,7 +96,46 @@ export function OfferDrawer({ offer, onClose }: { offer: TileOffer; onClose: () 
             </h2>
             <p className="mt-1 text-sm text-fg-secondary">{offer.advertiser || "Anunciante"}</p>
           </div>
-          <SheetClose onClose={onClose} />
+          <div className="flex shrink-0 items-center gap-1">
+            {canBrowse && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Oferta anterior"
+                  className="grid size-10 place-items-center rounded-full text-fg-secondary hover:bg-surface-2 hover:text-fg"
+                  onClick={() => move(-1)}
+                >
+                  <ChevronLeft aria-hidden="true" className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próxima oferta"
+                  className="grid size-10 place-items-center rounded-full text-fg-secondary hover:bg-surface-2 hover:text-fg"
+                  onClick={() => move(1)}
+                >
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              aria-label={bookmarked ? "Remover das salvas" : "Salvar oferta"}
+              aria-pressed={bookmarked}
+              className={cn(
+                "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm",
+                bookmarked ? "bg-accent text-on-accent" : "text-fg-secondary hover:bg-surface-2",
+              )}
+              onClick={() => saved.toggle(offer.page_id)}
+            >
+              <Bookmark
+                aria-hidden="true"
+                className="size-3.5"
+                fill={bookmarked ? "currentColor" : "none"}
+              />
+              {bookmarked ? "Salva" : "Salvar"}
+            </button>
+            <SheetClose onClose={onClose} />
+          </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
@@ -84,9 +169,9 @@ export function OfferDrawer({ offer, onClose }: { offer: TileOffer; onClose: () 
             <div className="mt-6">
               <p className="type-eyebrow">Criativos</p>
               <div className="mt-3 grid gap-3">
-                {offer.sample_creatives.map((creative, index) => (
+                {offer.sample_creatives.map((creative, creativeIndex) => (
                   <figure
-                    key={`${creative.thumb_url ?? "copy"}-${index}`}
+                    key={`${creative.thumb_url ?? "copy"}-${creativeIndex}`}
                     className="overflow-hidden rounded-lg border border-hairline"
                   >
                     {creative.thumb_url && (

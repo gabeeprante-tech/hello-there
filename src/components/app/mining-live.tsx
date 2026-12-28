@@ -292,6 +292,7 @@ export function MiningLive({
                 key={offer.page_id}
                 offer={liveToTile(offer)}
                 fresh={fresh || offer.status === "provisional"}
+                siblings={liveOffers.map(liveToTile)}
               />
             );
           })}

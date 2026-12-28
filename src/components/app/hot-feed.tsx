@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BadgeDollarSign,
+  Bookmark,
   Clock,
   Flame,
   GalleryHorizontalEnd,
@@ -20,13 +21,17 @@ import { OfferTile } from "@/components/app/offer-tile";
 import { SheetClose } from "@/components/app/sheet-close";
 import { MinelySelect } from "@/components/product/minely-select";
 import { primaryClass } from "@/components/product/ui";
+import { useSavedOffers } from "@/hooks/use-saved-offers";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { hotToTile, isVerifiedPrice, type HotOffer, type TileOffer } from "@/lib/minely";
-import { normalize } from "@/lib/offers";
+import { formatInt, normalize } from "@/lib/offers";
 import { cn } from "@/lib/utils";
 
 type SortKey = "hot" | "ads" | "months" | "recent";
 type MediaKey = "all" | "video" | "image" | "carousel";
+type Density = 3 | 4;
+
+const DENSITY_KEY = "minely:feed-density:v1";
 
 const SORTS: { id: SortKey; label: string; icon: LucideIcon }[] = [
   { id: "hot", label: "Mais quentes", icon: Flame },
@@ -56,24 +61,39 @@ function mediaOf(offer: TileOffer): "video" | "image" | "carousel" | "other" {
   return "other";
 }
 
+function readDensity(): Density {
+  if (typeof window === "undefined") return 3;
+  return window.localStorage.getItem(DENSITY_KEY) === "4" ? 4 : 3;
+}
+
 export function HotFeed({
   offers,
   loading,
   error,
   initialNiche,
+  onMineQuery,
 }: {
   offers: HotOffer[];
   loading: boolean;
   error: string | null;
   initialNiche?: string | undefined;
+  onMineQuery?: (idea: string) => void;
 }) {
   const [query, setQuery] = useState(initialNiche ?? "");
   const [niche, setNiche] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>("hot");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [highScaleOnly, setHighScaleOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [media, setMedia] = useState<MediaKey>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [density, setDensity] = useState<Density>(3);
+  const saved = useSavedOffers();
   useScrollLock(filtersOpen);
+
+  useEffect(() => {
+    setDensity(readDensity());
+  }, []);
 
   useEffect(() => {
     if (!filtersOpen) return;
@@ -85,28 +105,42 @@ export function HotFeed({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [filtersOpen]);
+
   const activeFilters =
-    (niche ? 1 : 0) + (verifiedOnly ? 1 : 0) + (media !== "all" ? 1 : 0) + (sort !== "hot" ? 1 : 0);
+    (niche ? 1 : 0) +
+    (verifiedOnly ? 1 : 0) +
+    (highScaleOnly ? 1 : 0) +
+    (savedOnly ? 1 : 0) +
+    (media !== "all" ? 1 : 0) +
+    (sort !== "hot" ? 1 : 0);
 
   const tiles = useMemo(() => offers.map(hotToTile), [offers]);
 
   const niches = useMemo(() => {
-    const seen = new Set<string>();
-    const list: string[] = [];
+    const counts = new Map<string, { name: string; count: number }>();
     for (const offer of tiles) {
       const name = offer.niche?.trim();
-      if (!name || seen.has(normalize(name))) continue;
-      seen.add(normalize(name));
-      list.push(name);
+      if (!name) continue;
+      const key = normalize(name);
+      const current = counts.get(key);
+      if (current) current.count += 1;
+      else counts.set(key, { name, count: 1 });
     }
-    return list;
+    return [...counts.values()];
   }, [tiles]);
+
+  const pulse = useMemo(() => {
+    const ads = tiles.reduce((sum, offer) => sum + (offer.active_ads ?? 0), 0);
+    return { offers: tiles.length, ads, niches: niches.length };
+  }, [tiles, niches.length]);
 
   const visible = useMemo(() => {
     const q = normalize(query);
     const filtered = tiles.filter((offer) => {
       if (niche && normalize(offer.niche ?? "") !== normalize(niche)) return false;
       if (verifiedOnly && !isVerifiedPrice(offer.price_status)) return false;
+      if (highScaleOnly && (offer.active_ads ?? 0) < 100) return false;
+      if (savedOnly && !saved.ids.includes(offer.page_id)) return false;
       if (media !== "all" && mediaOf(offer) !== media) return false;
       if (!q) return true;
       const hay = normalize(
@@ -120,20 +154,105 @@ export function HotFeed({
       if (sort === "recent") return stamp(b.last_seen) - stamp(a.last_seen);
       return (b.hot_score ?? -1) - (a.hot_score ?? -1);
     });
-  }, [tiles, query, niche, verifiedOnly, media, sort]);
+  }, [tiles, query, niche, verifiedOnly, highScaleOnly, savedOnly, saved.ids, media, sort]);
+
+  const mineQuery = query.trim();
+  const showMineBridge = Boolean(onMineQuery && mineQuery && visible.length <= 2);
+
+  function chooseDensity(next: Density) {
+    setDensity(next);
+    window.localStorage.setItem(DENSITY_KEY, String(next));
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setNiche(null);
+    setVerifiedOnly(false);
+    setHighScaleOnly(false);
+    setSavedOnly(false);
+    setMedia("all");
+    setSort("hot");
+  }
 
   return (
     <section>
       <div>
         <p className="type-eyebrow">Descoberta</p>
         <h1 className="type-h2 mt-2">Ofertas quentes</h1>
-        <p className="mt-2 max-w-[52ch] text-base text-fg-secondary">
-          Criativos que seguem no ar, com o texto do anúncio e a página de vendas. A lista não diz
-          quem pesquisou.
+        <p className="mt-2 text-sm text-fg-secondary">
+          {pulse.offers === 1
+            ? "1 oferta escalada"
+            : `${formatInt(pulse.offers)} ofertas escaladas`}
+          {" · "}
+          {formatInt(pulse.ads)} anúncios ativos
+          {" · "}
+          {pulse.niches === 1 ? "1 nicho" : `${formatInt(pulse.niches)} nichos`}
         </p>
       </div>
 
-      <div className="static -mx-4 mt-6 border-y border-hairline bg-bg px-4 py-3 md:hidden">
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
+        <Chip active={niche == null} icon={LayoutGrid} onClick={() => setNiche(null)}>
+          Todos
+        </Chip>
+        {niches.map((item) => (
+          <Chip
+            key={item.name}
+            active={niche === item.name}
+            icon={Tag}
+            onClick={() => setNiche(item.name)}
+          >
+            {`${item.name} · ${formatInt(item.count)}`}
+          </Chip>
+        ))}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Chip
+          active={highScaleOnly}
+          icon={Layers}
+          onClick={() => setHighScaleOnly((value) => !value)}
+        >
+          100+ ativos
+        </Chip>
+        <Chip
+          active={verifiedOnly}
+          icon={BadgeDollarSign}
+          onClick={() => setVerifiedOnly((value) => !value)}
+        >
+          Com preço
+        </Chip>
+        <Chip active={savedOnly} icon={Bookmark} onClick={() => setSavedOnly((value) => !value)}>
+          {saved.count > 0 ? `Salvas · ${formatInt(saved.count)}` : "Salvas"}
+        </Chip>
+        <div className="ml-auto hidden items-center gap-1 md:flex">
+          <button
+            type="button"
+            className={cn(
+              "h-9 rounded-full px-3 text-sm",
+              density === 3
+                ? "bg-accent text-on-accent"
+                : "border border-hairline text-fg-secondary",
+            )}
+            onClick={() => chooseDensity(3)}
+          >
+            3 cols
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "h-9 rounded-full px-3 text-sm",
+              density === 4
+                ? "bg-accent text-on-accent"
+                : "border border-hairline text-fg-secondary",
+            )}
+            onClick={() => chooseDensity(4)}
+          >
+            4 cols
+          </button>
+        </div>
+      </div>
+
+      <div className="static -mx-4 mt-4 border-y border-hairline bg-bg px-4 py-3 md:hidden">
         <div className="flex items-center gap-2">
           <label className="relative block min-w-0 flex-1">
             <span className="sr-only">Buscar no feed</span>
@@ -186,23 +305,13 @@ export function HotFeed({
               <SheetClose onClose={() => setFiltersOpen(false)} />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <FilterFields
-                sort={sort}
-                niche={niche}
-                niches={niches}
-                verifiedOnly={verifiedOnly}
-                media={media}
-                onSort={setSort}
-                onNiche={setNiche}
-                onVerified={() => setVerifiedOnly((value) => !value)}
-                onMedia={setMedia}
-              />
+              <FilterFields sort={sort} media={media} onSort={setSort} onMedia={setMedia} />
             </div>
           </div>
         </div>
       )}
 
-      <div className="sticky top-[7.4rem] z-20 -mx-8 mt-6 hidden border-y border-hairline bg-bg/95 px-8 py-3 backdrop-blur md:block">
+      <div className="sticky top-[7.4rem] z-20 -mx-8 mt-4 hidden border-y border-hairline bg-bg/95 px-8 py-3 backdrop-blur md:block">
         <div className="flex flex-col gap-3 lg:flex-row">
           <label className="relative block min-w-0 flex-1">
             <span className="sr-only">Buscar no feed</span>
@@ -229,24 +338,27 @@ export function HotFeed({
               }))}
             />
           </div>
+          <div className="block lg:w-52">
+            <MinelySelect
+              label="Formato"
+              value={media}
+              onValueChange={setMedia}
+              options={MEDIA.map((item) => ({
+                value: item.id,
+                label: item.label,
+                icon: item.icon,
+              }))}
+            />
+          </div>
         </div>
-        <FilterFields
-          sort={sort}
-          niche={niche}
-          niches={niches}
-          verifiedOnly={verifiedOnly}
-          media={media}
-          onSort={setSort}
-          onNiche={setNiche}
-          onVerified={() => setVerifiedOnly((value) => !value)}
-          onMedia={setMedia}
-          hideSort
-        />
       </div>
 
       {loading && (
         <div
-          className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+          className={cn(
+            "mt-6 grid grid-cols-1 gap-5 md:grid-cols-2",
+            density === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3",
+          )}
           aria-hidden="true"
         >
           <div className="h-80 animate-pulse rounded-xl bg-surface-2" />
@@ -255,31 +367,44 @@ export function HotFeed({
         </div>
       )}
       {error && <p className="mt-8 text-sm text-warning">{error}</p>}
-      {!loading && !error && visible.length === 0 && (
+
+      {showMineBridge && (
+        <div className="mt-6 rounded-xl border border-accent/30 bg-accent/10 px-5 py-5">
+          <p className="text-sm text-fg-secondary">
+            {visible.length === 0
+              ? "Nenhuma oferta quente com esse filtro."
+              : "Poucas ofertas com esse filtro."}
+          </p>
+          <button
+            type="button"
+            className={`${primaryClass} mt-4`}
+            onClick={() => onMineQuery?.(mineQuery)}
+          >
+            {`Minerar "${mineQuery}" ao vivo →`}
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && visible.length === 0 && !showMineBridge && (
         <div className="mt-8 rounded-xl border border-hairline bg-surface-1 px-5 py-8">
           <p className="text-base text-fg-secondary">
             Nenhuma oferta quente com esse filtro. Tente outro nicho ou faça uma busca.
           </p>
-          <button
-            type="button"
-            className={`${primaryClass} mt-5`}
-            onClick={() => {
-              setQuery("");
-              setNiche(null);
-              setVerifiedOnly(false);
-              setMedia("all");
-              setSort("hot");
-            }}
-          >
+          <button type="button" className={`${primaryClass} mt-5`} onClick={clearFilters}>
             <RotateCcw aria-hidden="true" className="size-4 shrink-0" />
             Limpar filtros
           </button>
         </div>
       )}
 
-      <div className="mt-6 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={cn(
+          "mt-6 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2",
+          density === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3",
+        )}
+      >
         {visible.map((offer) => (
-          <OfferTile key={offer.page_id} offer={offer} />
+          <OfferTile key={offer.page_id} offer={offer} siblings={visible} />
         ))}
       </div>
     </section>
@@ -288,51 +413,24 @@ export function HotFeed({
 
 function FilterFields({
   sort,
-  niche,
-  niches,
-  verifiedOnly,
   media,
   onSort,
-  onNiche,
-  onVerified,
   onMedia,
-  hideSort = false,
 }: {
   sort: SortKey;
-  niche: string | null;
-  niches: string[];
-  verifiedOnly: boolean;
   media: MediaKey;
   onSort: (value: SortKey) => void;
-  onNiche: (value: string | null) => void;
-  onVerified: () => void;
   onMedia: (value: MediaKey) => void;
-  hideSort?: boolean;
 }) {
   return (
     <div className="mt-3">
-      {!hideSort && (
-        <MinelySelect
-          label="Ordenar"
-          value={sort}
-          onValueChange={onSort}
-          options={SORTS.map((item) => ({ value: item.id, label: item.label, icon: item.icon }))}
-        />
-      )}
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-        <Chip active={niche == null} icon={LayoutGrid} onClick={() => onNiche(null)}>
-          Todos
-        </Chip>
-        {niches.map((name) => (
-          <Chip key={name} active={niche === name} icon={Tag} onClick={() => onNiche(name)}>
-            {name}
-          </Chip>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Chip active={verifiedOnly} icon={BadgeDollarSign} onClick={onVerified}>
-          Só com preço verificado
-        </Chip>
+      <MinelySelect
+        label="Ordenar"
+        value={sort}
+        onValueChange={onSort}
+        options={SORTS.map((item) => ({ value: item.id, label: item.label, icon: item.icon }))}
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
         {MEDIA.map((item) => (
           <Chip
             key={item.id}

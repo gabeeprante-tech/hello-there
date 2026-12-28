@@ -238,6 +238,10 @@ export function AppScreen({
                 : null
             }
             initialNiche={nicho}
+            onMineQuery={(idea) => {
+              setIdea(idea);
+              go("busca");
+            }}
           />
         )}
 

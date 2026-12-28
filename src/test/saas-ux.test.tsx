@@ -175,6 +175,8 @@ describe("empty feed", () => {
   it("lets the visitor clear filters", () => {
     render(<HotFeed offers={[]} loading={false} error={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+    expect(
+      screen.getByText("0 ofertas escaladas · 0 anúncios ativos · 0 nichos"),
+    ).toBeInTheDocument();
   });
 });

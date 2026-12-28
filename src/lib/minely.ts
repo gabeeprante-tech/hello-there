@@ -306,6 +306,7 @@ export type TokenMove = {
 
 export function httpUrl(value: string | null | undefined): string | null {
   if (!value) return null;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
   try {
     const url = new URL(value);
     if (url.protocol === "http:" || url.protocol === "https:") return url.toString();

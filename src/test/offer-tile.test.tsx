@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { OfferTile } from "@/components/app/offer-tile";
 import { tileFromSources } from "@/lib/minely";
@@ -26,12 +26,33 @@ const base = tileFromSources(
 );
 
 describe("offer card", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it("shows the ad preview fallback when there is no creative image", () => {
     render(<OfferTile offer={base} />);
     expect(screen.getByText("Ateliê Norte")).toBeInTheDocument();
+    expect(screen.getByText("Curso de velas")).toBeInTheDocument();
     expect(screen.getByText("37 ativos")).toBeInTheDocument();
     expect(screen.getByText("6 meses")).toBeInTheDocument();
+    expect(screen.queryByText(/Patrocinado/)).not.toBeInTheDocument();
     expect(screen.getByText("Abrir criativo na Biblioteca")).toBeInTheDocument();
+  });
+
+  it("saves the offer without opening the drawer", () => {
+    render(<OfferTile offer={base} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar oferta" }));
+    expect(screen.getByRole("button", { name: "Remover das salvas" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remover das salvas" }));
+    expect(screen.getByRole("button", { name: "Salvar oferta" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 
   it("labels a brand-new offer as Novo", () => {

@@ -24,6 +24,7 @@ import { MinelySelect } from "@/components/product/minely-select";
 import { Aurora } from "@/components/product/ui";
 import { BRAND_NAME, DEFAULT_DEMO_NICHE } from "@/config/brand";
 import type { LandingData } from "@/lib/landing.server";
+import type { HotOffer } from "@/lib/minely";
 import { nicheCount } from "@/lib/offers";
 import { landingQuery, sessionQuery } from "@/lib/queries";
 import { signedInHome } from "@/lib/session-home";
@@ -119,7 +120,7 @@ function DesignPage() {
         <section className="mt-20">
           <h2 className="type-h3">Filtros</h2>
           <div className="mt-8">
-            <HotFeed offers={[]} loading={false} error={null} />
+            <HotFeed offers={DESIGN_OFFERS} loading={false} error={null} />
           </div>
         </section>
 
@@ -400,3 +401,135 @@ function DesignPage() {
     </div>
   );
 }
+
+function designOffer(
+  partial: Partial<HotOffer> & Pick<HotOffer, "page_id" | "offer_name" | "niche" | "advertiser">,
+): HotOffer {
+  return {
+    landing_url: "https://example.com/vendas",
+    verified_price: null,
+    price_status: null,
+    currency: "BRL",
+    checkout_platform: null,
+    ad_library_url: "https://example.com/anuncio",
+    active_ads: 12,
+    months_running: 3,
+    score: 70,
+    times_seen: 2,
+    distinct_searches: 2,
+    first_seen: null,
+    last_seen: "2026-12-20T00:00:00.000Z",
+    hot_score: 72,
+    payload: {},
+    updated_at: null,
+    creative_thumb_url: "/feed-preview/renda.svg",
+    creative_type: "image",
+    page_avatar_url: null,
+    ad_copy: "Texto curto do anúncio para a prévia do cartão.",
+    cta_text: "Saiba mais",
+    sample_creatives: [],
+    earliest_start: null,
+    price: null,
+    checkout_url: null,
+    funnel: null,
+    example_ad_url: "https://example.com/anuncio",
+    face_dependent: null,
+    ...partial,
+  };
+}
+
+const DESIGN_OFFERS: HotOffer[] = [
+  designOffer({
+    page_id: "design-1",
+    offer_name: "Renda extra com IA",
+    niche: "Renda extra",
+    advertiser: "Estúdio Norte",
+    active_ads: 485,
+    months_running: 8,
+    hot_score: 96,
+    verified_price: 197,
+    price_status: "verified",
+    checkout_platform: "Kiwify",
+    creative_type: "video",
+    creative_thumb_url: "/feed-preview/renda.svg",
+    ad_copy: "Um método direto para vender todo dia sem aparecer no criativo.",
+  }),
+  designOffer({
+    page_id: "design-2",
+    offer_name: "Curso de confeitaria",
+    niche: "Confeitaria",
+    advertiser: "Doce Casa",
+    active_ads: 64,
+    months_running: 4,
+    hot_score: 81,
+    checkout_platform: "Hotmart",
+    creative_thumb_url: "/feed-preview/confeitaria.svg",
+  }),
+  designOffer({
+    page_id: "design-3",
+    offer_name: "Crochê para renda extra",
+    niche: "Crochê",
+    advertiser: "Ateliê Linha",
+    active_ads: 128,
+    months_running: 6,
+    hot_score: 88,
+    verified_price: 97,
+    price_status: "verified",
+    checkout_platform: "Kiwify",
+    creative_type: "carousel",
+    creative_thumb_url: "/feed-preview/croche.svg",
+    sample_creatives: [
+      {
+        thumb_url: "/feed-preview/croche.svg",
+        media_type: "carousel",
+        ad_url: "https://example.com/anuncio",
+        copy: "Primeiro criativo",
+      },
+      {
+        thumb_url: "/feed-preview/pecas.svg",
+        media_type: "carousel",
+        ad_url: "https://example.com/anuncio",
+        copy: "Segundo criativo",
+      },
+      {
+        thumb_url: "/feed-preview/croche.svg",
+        media_type: "carousel",
+        ad_url: "https://example.com/anuncio",
+        copy: "Terceiro criativo",
+      },
+    ],
+  }),
+  designOffer({
+    page_id: "design-4",
+    offer_name: "Adestramento em casa",
+    niche: "Renda extra",
+    advertiser: "Casa Pet",
+    active_ads: 18,
+    months_running: 1,
+    hot_score: 60,
+    creative_thumb_url: "/feed-preview/pet.svg",
+  }),
+  designOffer({
+    page_id: "design-5",
+    offer_name: "Bolos no pote",
+    niche: "Confeitaria",
+    advertiser: "Forno Azul",
+    active_ads: 41,
+    months_running: 2,
+    hot_score: 66,
+    verified_price: 47,
+    price_status: "verified",
+    creative_type: "video",
+    creative_thumb_url: "/feed-preview/bolos.svg",
+  }),
+  designOffer({
+    page_id: "design-6",
+    offer_name: "Peças de crochê",
+    niche: "Crochê",
+    advertiser: "Fio Claro",
+    active_ads: 9,
+    months_running: 0,
+    hot_score: 40,
+    creative_thumb_url: "/feed-preview/pecas.svg",
+  }),
+];
