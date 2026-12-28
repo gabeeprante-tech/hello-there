@@ -68,6 +68,7 @@ describe("agent board", () => {
     expect(screen.getByText("Aguardando fila")).toBeInTheDocument();
     expect(screen.getByText("renda extra com ia")).toBeInTheDocument();
     expect(screen.queryByText("Ateliê Norte")).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".agent-cursor").length).toBe(4);
   });
 
   it("lights the matching agent and shows only real event and offer nodes", () => {
@@ -97,10 +98,53 @@ describe("agent board", () => {
       "Ateliê Norte",
     ]);
     expect(board.nodes.find((node) => node.kind === "offer")?.detail).toBe("18 ativos");
+    expect(
+      board.agents.filter((agent) => agent.state === "active").map((agent) => agent.id),
+    ).toEqual(["busca", "biblioteca", "criativos", "ia"]);
+    expect(board.agents.find((agent) => agent.id === "busca")?.targets).toEqual([
+      "query-renda extra",
+    ]);
     render(<AgentDesk board={board} />);
     expect(screen.getAllByText("Ateliê Norte").length).toBeGreaterThan(0);
     expect(screen.getByText("18 ativos")).toBeInTheDocument();
-    expect(screen.getAllByText("Biblioteca").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Biblioteca/).length).toBeGreaterThan(0);
+    expect(document.querySelector("[data-inspecting='true']")).not.toBeNull();
+    expect(document.querySelector(".agent-cursor")).not.toBeNull();
+  });
+
+  it("turns real quoted search messages into board nodes", () => {
+    const board = agentBoard({
+      idea: "emagrecimento",
+      status: "running",
+      stage: "search",
+      events: [
+        event({
+          seq: 1,
+          type: "search_progress",
+          message: '"dieta cetogênica passo a passo": 13 anúncios ativos (8/12)',
+        }),
+        event({
+          seq: 2,
+          type: "search_progress",
+          message: '"chá para emagrecer": 27 anúncios ativos (7/12)',
+        }),
+        event({
+          seq: 3,
+          type: "search_progress",
+          message: '"jejum intermitente guia": 9 anúncios ativos (6/12)',
+        }),
+      ],
+      offers: [],
+    });
+    expect(board.nodes.map((node) => ({ label: node.label, detail: node.detail }))).toEqual([
+      { label: "dieta cetogênica passo a passo", detail: "13 anúncios" },
+      { label: "chá para emagrecer", detail: "27 anúncios" },
+      { label: "jejum intermitente guia", detail: "9 anúncios" },
+    ]);
+    render(<AgentDesk board={board} />);
+    expect(screen.getByText("chá para emagrecer")).toBeInTheDocument();
+    expect(screen.getByText("27 anúncios")).toBeInTheDocument();
+    expect(screen.getByText("emagrecimento")).toBeInTheDocument();
   });
 
   it("settles with checks and the real offer count when the job is done", () => {

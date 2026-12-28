@@ -1,15 +1,64 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MiningPill } from "@/components/app/mining-pill";
-import { MiningTelemetry } from "@/components/app/mining-live";
+import { MiningLive, MiningTelemetry } from "@/components/app/mining-live";
 import {
+  cancelSearch,
   eventLabel,
   miningPipeline,
   miningTerms,
   statusLabel,
+  type MySearch,
   type SearchEvent,
 } from "@/lib/minely";
+
+vi.mock("@/lib/minely", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/minely")>();
+  return {
+    ...actual,
+    cancelSearch: vi.fn(async () => {}),
+    fetchJobEvents: vi.fn(async () => []),
+    fetchJobOffers: vi.fn(async () => []),
+  };
+});
+
+vi.mock("@/integrations/supabase/client", () => {
+  const channel = {
+    on() {
+      return channel;
+    },
+    subscribe() {
+      return channel;
+    },
+  };
+  return {
+    supabase: {
+      channel: () => channel,
+      removeChannel: vi.fn(),
+    },
+  };
+});
+
+function job(partial: Partial<MySearch> = {}): MySearch {
+  return {
+    id: "job-1",
+    idea: "renda extra com ia",
+    status: "running",
+    percent: 28,
+    stage: "library",
+    created_at: null,
+    started_at: null,
+    finished_at: null,
+    tokens_reserved: 100,
+    tokens_charged: null,
+    tokens_refunded: null,
+    summary: null,
+    error: null,
+    cancel_requested: false,
+    ...partial,
+  };
+}
 
 function event(partial: Partial<SearchEvent> & Pick<SearchEvent, "seq" | "type">): SearchEvent {
   return {
@@ -93,8 +142,42 @@ describe("mining telemetry", () => {
     expect(screen.getByText("Classificando ofertas escaladas")).toBeInTheDocument();
     expect(screen.getByText("renda extra com ia")).toBeInTheDocument();
     expect(screen.getByText("Conectando ao motor de mineração…")).toBeInTheDocument();
+    expect(screen.getByText("Mesa de agentes")).toBeInTheDocument();
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
     expect(screen.queryByText("Buscas feitas")).not.toBeInTheDocument();
+  });
+});
+
+describe("cancel search", () => {
+  beforeEach(() => {
+    vi.mocked(cancelSearch).mockReset();
+    vi.mocked(cancelSearch).mockResolvedValue(undefined);
+  });
+
+  it("keeps Cancelando… locked after cancelSearch resolves while the job is still running", async () => {
+    const onChanged = vi.fn();
+    render(
+      <MiningLive
+        job={job()}
+        onBrowse={() => {}}
+        onRetry={() => {}}
+        onNewSearch={() => {}}
+        onChanged={onChanged}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar busca" }));
+    await waitFor(() => {
+      expect(cancelSearch).toHaveBeenCalledWith("job-1");
+    });
+    await waitFor(() => {
+      expect(onChanged).toHaveBeenCalled();
+    });
+
+    const button = screen.getByRole("button", { name: "Cancelando…" });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Cancelar busca" })).not.toBeInTheDocument();
+    expect(screen.getByText("Cancelando mineração…")).toBeInTheDocument();
   });
 });
 

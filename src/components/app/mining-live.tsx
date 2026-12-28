@@ -53,6 +53,7 @@ export function MiningLive({
   const [offers, setOffers] = useState<JobOffer[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [cancelRequested, setCancelRequested] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const seenFinal = useRef(new Set<string>());
 
@@ -65,11 +66,18 @@ export function MiningLive({
 
   const counters = countersFrom(events, liveOffers.length);
   const active = isActiveStatus(job.status);
+  const isCancelRequested = cancelRequested || Boolean(job.cancel_requested);
+  const cancelLocked = active && (cancelling || isCancelRequested);
   const percent = job.percent ?? 0;
   const indeterminate = active && (events.length === 0 || percent <= 0);
   const steps = miningPipeline(job.status, events, counters);
   const terms = miningTerms(events);
   const stream = [...events].slice(-3).reverse();
+
+  useEffect(() => {
+    setCancelling(false);
+    setCancelRequested(false);
+  }, [job.id]);
 
   useEffect(() => {
     let alive = true;
@@ -157,12 +165,15 @@ export function MiningLive({
   }
 
   async function cancel() {
+    if (cancelLocked) return;
     setCancelling(true);
+    setCancelRequested(true);
     setError(null);
     try {
       await cancelSearch(job.id);
       onChanged();
     } catch (cause) {
+      setCancelRequested(false);
       setError(
         friendlyJobError(cause instanceof Error ? cause.message : "Não foi possível cancelar."),
       );
@@ -173,11 +184,13 @@ export function MiningLive({
 
   return (
     <section>
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <p className="type-eyebrow">Mineração ao vivo</p>
-          <h1 className="type-h2 mt-2 truncate">{job.idea?.trim() || "Mineração em andamento"}</h1>
-          <p className="mt-2 text-base text-fg-secondary">{statusLabel(job.status)}</p>
+          <h1 className="type-h2 mt-1 truncate">{job.idea?.trim() || "Mineração em andamento"}</h1>
+          <p className="mt-1 text-sm text-fg-secondary">
+            {cancelLocked ? "Cancelando mineração…" : statusLabel(job.status)}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={ghostClass} onClick={onNewSearch}>
@@ -188,9 +201,9 @@ export function MiningLive({
               type="button"
               className={ghostClass}
               onClick={() => void cancel()}
-              disabled={cancelling}
+              disabled={cancelLocked}
             >
-              {cancelling ? "Cancelando…" : "Cancelar busca"}
+              {cancelLocked ? "Cancelando…" : "Cancelar busca"}
             </button>
           )}
         </div>
@@ -225,7 +238,7 @@ export function MiningLive({
       )}
 
       {active && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
             className="inline-flex h-10 items-center rounded-lg px-3 text-sm text-fg-secondary hover:bg-surface-2 hover:text-fg"
@@ -244,7 +257,7 @@ export function MiningLive({
       )}
       {notice && <p className="mt-2 text-sm text-fg-secondary">{notice}</p>}
       {active && (
-        <p className="mt-3 text-sm text-fg-secondary">
+        <p className="mt-2 text-sm text-fg-secondary">
           A mineração continua em segundo plano enquanto você explora o feed.
         </p>
       )}
@@ -252,7 +265,7 @@ export function MiningLive({
       {error && <p className="mt-4 text-sm text-warning">{friendlyJobError(error)}</p>}
       {job.error && <p className="mt-4 text-sm text-warning">{friendlyJobError(job.error)}</p>}
 
-      <div className="mt-8">
+      <div className="mt-4">
         <h2 className="text-xl font-semibold text-fg">
           {active ? "Ofertas aparecendo" : "Ofertas desta busca"}
         </h2>
@@ -324,7 +337,7 @@ export function MiningTelemetry({
   const showSkeletons = queued && metrics.every((metric) => metric.value <= 0);
 
   return (
-    <div className="mining-panel relative mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-5 md:p-6">
+    <div className="mining-panel relative mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-3">
       <div className="flex items-center justify-between gap-3 text-sm text-fg-secondary">
         <span>{status === "queued" ? "Na fila" : "Minerando…"}</span>
         {!indeterminate && (
@@ -342,84 +355,90 @@ export function MiningTelemetry({
         )}
       </div>
 
-      <AgentDesk
-        board={agentBoard({
-          idea,
-          status,
-          stage,
-          events: boardEvents ?? events,
-          offers,
-        })}
-      />
+      <div className="mt-2 grid gap-3 md:grid-cols-[minmax(0,58fr)_minmax(0,42fr)] md:items-start">
+        <AgentDesk
+          board={agentBoard({
+            idea,
+            status,
+            stage,
+            events: boardEvents ?? events,
+            offers,
+          })}
+        />
 
-      <ol className="mt-5 grid gap-3">
-        {steps.map((step) => (
-          <li key={step.id} className="flex items-start gap-3">
-            <StepMark state={step.state} />
-            <div className="min-w-0 flex-1">
-              <p
-                className={cn(
-                  "text-sm",
-                  step.state === "pending" ? "text-fg-muted" : "text-fg",
-                  step.state === "active" && "mining-shimmer-text",
-                )}
-              >
-                {step.label}
-                {step.count != null && step.count > 0 ? ` · ${formatInt(step.count)}` : ""}
-              </p>
-              {step.id === "expand" && terms.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {terms.map((term) => (
+        <div className="min-w-0">
+          <ol className="grid gap-2">
+            {steps.map((step) => (
+              <li key={step.id} className="flex items-start gap-3">
+                <StepMark state={step.state} />
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={cn(
+                      "text-sm",
+                      step.state === "pending" ? "text-fg-muted" : "text-fg",
+                      step.state === "active" && "mining-shimmer-text",
+                    )}
+                  >
+                    {step.label}
+                    {step.count != null && step.count > 0 ? ` · ${formatInt(step.count)}` : ""}
+                  </p>
+                  {step.id === "expand" && terms.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {terms.slice(0, 4).map((term) => (
+                        <span
+                          key={term}
+                          className="mining-term max-w-full truncate rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-fg-secondary"
+                        >
+                          {term}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {showSkeletons
+              ? metrics.map((metric) => (
+                  <span
+                    key={metric.label}
+                    className="h-8 w-24 animate-pulse rounded-full bg-white/5"
+                    aria-hidden="true"
+                  />
+                ))
+              : metrics
+                  .filter((metric) => metric.value > 0)
+                  .map((metric) => (
                     <span
-                      key={term}
-                      className="mining-term rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-fg-secondary"
+                      key={metric.label}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs text-fg-secondary"
                     >
-                      {term}
+                      <CountUp value={metric.value} />
+                      {metric.label}
                     </span>
                   ))}
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+          </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {showSkeletons
-          ? metrics.map((metric) => (
-              <span
-                key={metric.label}
-                className="h-8 w-24 animate-pulse rounded-full bg-white/5"
-                aria-hidden="true"
-              />
-            ))
-          : metrics
-              .filter((metric) => metric.value > 0)
-              .map((metric) => (
-                <span
-                  key={metric.label}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs text-fg-secondary"
-                >
-                  <CountUp value={metric.value} />
-                  {metric.label}
-                </span>
-              ))}
+          <ul className="mt-3 grid gap-1" aria-live="polite">
+            {events.length === 0 && (
+              <li className="animate-pulse text-xs text-fg-muted">
+                Conectando ao motor de mineração…
+              </li>
+            )}
+            {events.map((event, index) => (
+              <li
+                key={`${event.job_id}-${event.seq}`}
+                className="mining-tick truncate text-xs text-fg-secondary"
+                style={{ opacity: index === 0 ? 1 : index === 1 ? 0.75 : index === 2 ? 0.55 : 0.4 }}
+              >
+                {eventLabel(event)}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-
-      <ul className="mt-5 grid gap-1.5" aria-live="polite">
-        {events.length === 0 && (
-          <li className="animate-pulse text-sm text-fg-muted">Conectando ao motor de mineração…</li>
-        )}
-        {events.map((event, index) => (
-          <li
-            key={`${event.job_id}-${event.seq}`}
-            className="mining-tick text-sm text-fg-secondary"
-            style={{ opacity: index === 0 ? 1 : index === 1 ? 0.7 : 0.45 }}
-          >
-            {eventLabel(event)}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

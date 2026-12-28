@@ -415,7 +415,7 @@ export function eventLabel(event: SearchEvent): string {
     job_timeout: "A mineração passou do tempo limite.",
   };
   const message = event.message?.trim();
-  if (message && looksPortuguese(message)) return message;
+  if (message && (looksPortuguese(message) || parseSearchMessage(message))) return message;
   return labels[event.type] ?? "Atualização da mineração.";
 }
 
@@ -464,8 +464,20 @@ export function miningTerms(events: SearchEvent[]): string[] {
     push(payload["query"]);
     push(payload["term"]);
     push(payload["keyword"]);
+    push(parseSearchMessage(event.message)?.label);
   }
   return terms.slice(0, 8);
+}
+
+/** Reads worker lines such as `"chá para emagrecer": 27 anúncios ativos (7/12)`. */
+export function parseSearchMessage(
+  message: string | null | undefined,
+): { label: string; ads: number } | null {
+  const textValue = message?.trim();
+  if (!textValue) return null;
+  const match = textValue.match(/^["“'](.+?)["”']\s*:\s*(\d+)\s+anúncios?/i);
+  if (!match?.[1] || !match[2]) return null;
+  return { label: match[1].trim(), ads: Number(match[2]) };
 }
 
 export function miningPipeline(

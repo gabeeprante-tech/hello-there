@@ -1,4 +1,10 @@
-import { asRecord, miningTerms, type LiveOffer, type SearchEvent } from "@/lib/minely";
+import {
+  asRecord,
+  miningTerms,
+  parseSearchMessage,
+  type LiveOffer,
+  type SearchEvent,
+} from "@/lib/minely";
 
 export type AgentId = "busca" | "biblioteca" | "criativos" | "ia";
 export type AgentState = "standby" | "active" | "done";
@@ -14,11 +20,38 @@ export type AgentNode = {
 export type AgentBoard = {
   mode: "queued" | "running" | "done";
   query: string | null;
-  agents: { id: AgentId; label: string; state: AgentState }[];
+  agents: {
+    id: AgentId;
+    label: string;
+    state: AgentState;
+    action: string | null;
+    targets: string[];
+  }[];
   nodes: AgentNode[];
   activeAgent: AgentId | null;
   offerCount: number;
 };
+
+const ACTIONS: Record<AgentId, string> = {
+  busca: "varrendo",
+  biblioteca: "escala",
+  criativos: "thumb",
+  ia: "pontuando",
+};
+
+/** Real nodes each agent can visit. Empty means that agent has nothing to inspect yet. */
+export function agentTargets(agent: AgentId, nodes: AgentNode[]): string[] {
+  if (agent === "busca")
+    return nodes.filter((node) => node.kind === "query").map((node) => node.id);
+  if (agent === "biblioteca")
+    return nodes.filter((node) => node.kind === "page").map((node) => node.id);
+  if (agent === "criativos") {
+    const withImage = nodes.filter((node) => node.kind === "offer" && node.image);
+    const offers = nodes.filter((node) => node.kind === "offer");
+    return (withImage.length > 0 ? withImage : offers).map((node) => node.id);
+  }
+  return nodes.filter((node) => node.kind === "offer").map((node) => node.id);
+}
 
 const AGENTS: { id: AgentId; label: string }[] = [
   { id: "busca", label: "Busca" },
@@ -107,11 +140,16 @@ export function agentBoard(input: {
   const activeAgent =
     mode === "running" ? (agentForSignal(input.stage, latest?.type) ?? "busca") : null;
 
+  const adsByTerm = new Map<string, number>();
+  for (const event of input.events) {
+    const parsed = parseSearchMessage(event.message);
+    if (parsed) adsByTerm.set(parsed.label, parsed.ads);
+  }
   const queryNodes: AgentNode[] = miningTerms(input.events).map((term) => ({
     id: `query-${term}`,
     kind: "query",
     label: term,
-    detail: null,
+    detail: adsByTerm.has(term) ? `${adsByTerm.get(term)} anúncios` : null,
     image: null,
   }));
   const nodes =
@@ -119,13 +157,19 @@ export function agentBoard(input: {
       ? []
       : [...queryNodes, ...pageNodes(input.events), ...offerNodes(input.offers)].slice(-8);
 
-  const activeIndex = activeAgent ? AGENTS.findIndex((agent) => agent.id === activeAgent) : -1;
-  const agents = AGENTS.map((agent, index) => {
+  const agents = AGENTS.map((agent) => {
+    const targets = mode === "running" ? agentTargets(agent.id, nodes) : [];
     let state: AgentState = "standby";
     if (mode === "done") state = "done";
-    else if (mode === "running" && index < activeIndex) state = "done";
-    else if (mode === "running" && index === activeIndex) state = "active";
-    return { ...agent, state };
+    else if (mode === "running" && (targets.length > 0 || agent.id === activeAgent))
+      state = "active";
+    const latestForAgent = [...input.events]
+      .reverse()
+      .find((event) => agentForSignal(event.stage, event.type) === agent.id);
+    const snippet = latestForAgent?.message?.trim();
+    const action =
+      state === "active" ? (snippet && snippet.length <= 22 ? snippet : ACTIONS[agent.id]) : null;
+    return { ...agent, state, action, targets };
   });
 
   return { mode, query, agents, nodes, activeAgent, offerCount };
