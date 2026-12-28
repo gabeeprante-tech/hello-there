@@ -17,5 +17,9 @@ describe("hot feed filters", () => {
     fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
     expect(screen.getByRole("dialog", { name: "Filtros" })).toBeInTheDocument();
     expect(screen.getAllByText("Só com preço verificado").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("dialog", { name: "Filtros" }).querySelectorAll("svg").length,
+    ).toBeGreaterThan(3);
+    expect(screen.getAllByText("Carrossel").length).toBeGreaterThan(0);
   });
 });

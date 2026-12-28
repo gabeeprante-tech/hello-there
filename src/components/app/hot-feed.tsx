@@ -1,4 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  BadgeDollarSign,
+  Clock,
+  Flame,
+  GalleryHorizontalEnd,
+  Image,
+  Layers,
+  LayoutGrid,
+  Play,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+  type LucideIcon,
+} from "lucide-react";
 
 import { OfferTile } from "@/components/app/offer-tile";
 import { SheetClose } from "@/components/app/sheet-close";
@@ -10,13 +26,20 @@ import { normalize } from "@/lib/offers";
 import { cn } from "@/lib/utils";
 
 type SortKey = "hot" | "ads" | "months" | "recent";
-type MediaKey = "all" | "video" | "image";
+type MediaKey = "all" | "video" | "image" | "carousel";
 
-const SORTS: { id: SortKey; label: string }[] = [
-  { id: "hot", label: "Mais quentes" },
-  { id: "ads", label: "Mais anúncios ativos" },
-  { id: "months", label: "Mais tempo rodando" },
-  { id: "recent", label: "Mais recentes" },
+const SORTS: { id: SortKey; label: string; icon: LucideIcon }[] = [
+  { id: "hot", label: "Mais quentes", icon: Flame },
+  { id: "ads", label: "Mais anúncios ativos", icon: Layers },
+  { id: "months", label: "Mais tempo rodando", icon: Clock },
+  { id: "recent", label: "Mais recentes", icon: Sparkles },
+];
+
+const MEDIA: { id: MediaKey; label: string; icon: LucideIcon }[] = [
+  { id: "all", label: "Todos", icon: LayoutGrid },
+  { id: "video", label: "Vídeo", icon: Play },
+  { id: "image", label: "Imagem", icon: Image },
+  { id: "carousel", label: "Carrossel", icon: GalleryHorizontalEnd },
 ];
 
 function stamp(value: string | null): number {
@@ -25,10 +48,11 @@ function stamp(value: string | null): number {
   return Number.isNaN(time) ? 0 : time;
 }
 
-function mediaOf(offer: TileOffer): "video" | "image" | "other" {
+function mediaOf(offer: TileOffer): "video" | "image" | "carousel" | "other" {
   const type = offer.creative_type ?? offer.sample_creatives[0]?.media_type ?? null;
   if (type === "video") return "video";
-  if (type === "image" || type === "carousel") return "image";
+  if (type === "carousel") return "carousel";
+  if (type === "image") return "image";
   return "other";
 }
 
@@ -111,21 +135,26 @@ export function HotFeed({
 
       <div className="static -mx-4 mt-6 border-y border-hairline bg-bg px-4 py-3 md:hidden">
         <div className="flex items-center gap-2">
-          <label className="block min-w-0 flex-1">
+          <label className="relative block min-w-0 flex-1">
             <span className="sr-only">Buscar no feed</span>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted"
+            />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filtrar ofertas"
-              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
+              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 py-0 pl-10 pr-3 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
           <button
             type="button"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-3 text-sm text-fg"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-hairline bg-surface-1 px-3 text-sm text-fg"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen(true)}
           >
+            <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-fg-secondary" />
             Filtros
             {activeFilters > 0 && (
               <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] text-on-accent">
@@ -175,21 +204,29 @@ export function HotFeed({
 
       <div className="sticky top-[7.4rem] z-20 -mx-8 mt-6 hidden border-y border-hairline bg-bg/95 px-8 py-3 backdrop-blur md:block">
         <div className="flex flex-col gap-3 lg:flex-row">
-          <label className="block min-w-0 flex-1">
+          <label className="relative block min-w-0 flex-1">
             <span className="sr-only">Buscar no feed</span>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted"
+            />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filtrar ofertas"
-              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
+              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 py-0 pl-10 pr-3 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
-          <div className="block lg:w-56">
+          <div className="block lg:w-64">
             <MinelySelect
               label="Ordenar"
               value={sort}
               onValueChange={setSort}
-              options={SORTS.map((item) => ({ value: item.id, label: item.label }))}
+              options={SORTS.map((item) => ({
+                value: item.id,
+                label: item.label,
+                icon: item.icon,
+              }))}
             />
           </div>
         </div>
@@ -234,6 +271,7 @@ export function HotFeed({
               setSort("hot");
             }}
           >
+            <RotateCcw aria-hidden="true" className="size-4 shrink-0" />
             Limpar filtros
           </button>
         </div>
@@ -278,32 +316,31 @@ function FilterFields({
           label="Ordenar"
           value={sort}
           onValueChange={onSort}
-          options={SORTS.map((item) => ({ value: item.id, label: item.label }))}
+          options={SORTS.map((item) => ({ value: item.id, label: item.label, icon: item.icon }))}
         />
       )}
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-        <Chip active={niche == null} onClick={() => onNiche(null)}>
+        <Chip active={niche == null} icon={LayoutGrid} onClick={() => onNiche(null)}>
           Todos
         </Chip>
         {niches.map((name) => (
-          <Chip key={name} active={niche === name} onClick={() => onNiche(name)}>
+          <Chip key={name} active={niche === name} icon={Tag} onClick={() => onNiche(name)}>
             {name}
           </Chip>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Chip active={verifiedOnly} onClick={onVerified}>
+        <Chip active={verifiedOnly} icon={BadgeDollarSign} onClick={onVerified}>
           Só com preço verificado
         </Chip>
-        {(
-          [
-            ["all", "Todos"],
-            ["video", "Vídeo"],
-            ["image", "Imagem"],
-          ] as const
-        ).map(([id, label]) => (
-          <Chip key={id} active={media === id} onClick={() => onMedia(id)}>
-            {label}
+        {MEDIA.map((item) => (
+          <Chip
+            key={item.id}
+            active={media === item.id}
+            icon={item.icon}
+            onClick={() => onMedia(item.id)}
+          >
+            {item.label}
           </Chip>
         ))}
       </div>
@@ -313,10 +350,12 @@ function FilterFields({
 
 function Chip({
   active,
+  icon: Icon,
   onClick,
   children,
 }: {
   active: boolean;
+  icon: LucideIcon;
   onClick: () => void;
   children: string;
 }) {
@@ -325,12 +364,16 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        "h-9 shrink-0 rounded-full px-3.5 text-sm",
+        "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm",
         active
           ? "bg-accent text-on-accent"
           : "border border-hairline bg-surface-1 text-fg-secondary",
       )}
     >
+      <Icon
+        aria-hidden="true"
+        className={cn("size-4 shrink-0", active ? "text-on-accent" : "text-fg-muted")}
+      />
       {children}
     </button>
   );

@@ -1,12 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { Flame, Sparkles } from "lucide-react";
+
 import { MinelySelect } from "@/components/product/minely-select";
 
 const OPTIONS = [
-  { value: "hot", label: "Mais quentes" },
+  { value: "hot", label: "Mais quentes", icon: Flame },
   { value: "ads", label: "Mais anúncios ativos" },
-  { value: "recent", label: "Mais recentes" },
+  { value: "recent", label: "Mais recentes", icon: Sparkles },
 ] as const;
 
 describe("Minely select", () => {
@@ -20,6 +22,7 @@ describe("Minely select", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger.className).toContain("focus-visible:ring-white/35");
     expect(document.querySelector("select")).toBeNull();
+    expect(trigger.querySelector("svg")).not.toBeNull();
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");

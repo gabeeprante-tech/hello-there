@@ -13,6 +13,9 @@ import {
 import { EmptyState } from "@/components/product/states";
 import { TopNav } from "@/components/product/top-nav";
 import { SessionGate } from "@/components/product/session-gate";
+import { Clock, Flame, Layers, Sparkles } from "lucide-react";
+
+import { HotFeed } from "@/components/app/hot-feed";
 import { SearchBox } from "@/components/app/app-screen";
 import { MinelySelect } from "@/components/product/minely-select";
 import { Aurora } from "@/components/product/ui";
@@ -86,18 +89,25 @@ function DesignPage() {
 
         <section className="mt-20">
           <h2 className="type-h3">Seleção</h2>
-          <div className="mt-8 max-w-xs">
+          <div className="mt-8 max-w-sm">
             <MinelySelect
               label="Ordenar"
               value={sort}
               onValueChange={setSort}
               options={[
-                { value: "hot", label: "Mais quentes" },
-                { value: "ads", label: "Mais anúncios ativos" },
-                { value: "months", label: "Mais tempo rodando" },
-                { value: "recent", label: "Mais recentes" },
+                { value: "hot", label: "Mais quentes", icon: Flame },
+                { value: "ads", label: "Mais anúncios ativos", icon: Layers },
+                { value: "months", label: "Mais tempo rodando", icon: Clock },
+                { value: "recent", label: "Mais recentes", icon: Sparkles },
               ]}
             />
+          </div>
+        </section>
+
+        <section className="mt-20">
+          <h2 className="type-h3">Filtros</h2>
+          <div className="mt-8">
+            <HotFeed offers={[]} loading={false} error={null} />
           </div>
         </section>
 
