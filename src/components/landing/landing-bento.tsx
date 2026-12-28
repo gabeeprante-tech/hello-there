@@ -28,14 +28,14 @@ const TICKS = [
 const PREVIEW_OFFERS = [
   {
     name: "Renda extra com IA",
-    image: "/feed-preview/renda.svg",
+    image: "/feed-preview/bento-renda-extra-ia.webp",
     ads: 485,
     price: "R$ 197",
     checkout: "Kiwify",
   },
   {
     name: "Crochê para renda extra",
-    image: "/feed-preview/croche.svg",
+    image: "/feed-preview/bento-croche-artesanal.webp",
     ads: 128,
     price: "R$ 97",
     checkout: "Kiwify",
@@ -185,11 +185,15 @@ function FeedPreview() {
             key={offer.name}
             className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0d0d11]"
           >
-            <img
-              src={offer.image}
-              alt=""
-              className="aspect-[4/5] max-h-[220px] w-full bg-[#0c0c0e] object-contain"
-            />
+            <div className="aspect-[3/4] w-full overflow-hidden">
+              <img
+                src={offer.image}
+                alt=""
+                width={720}
+                height={960}
+                className="h-full w-full object-cover"
+              />
+            </div>
             <div className="px-3 py-2.5">
               <div className="flex items-end justify-between gap-2">
                 <p className="leading-none">

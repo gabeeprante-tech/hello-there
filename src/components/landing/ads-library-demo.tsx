@@ -82,6 +82,19 @@ const CHIPS = [
   { name: "Auto", n: "41", color: "#FB7185" },
 ] as const;
 
+const CAPTURES = [
+  "🔥 HOT · 485 ativos",
+  "✓ Kiwify · R$ 197",
+  "📈 ESCALANDO · 164 ativos",
+  "✓ Hotmart · R$ 97",
+  "🔥 HOT · 312 ativos",
+  "✓ Kiwify · R$ 197",
+  "📈 ESCALANDO · 164 ativos",
+  "🔥 HOT · 485 ativos",
+] as const;
+
+const LOCK_MS = 950;
+
 const AGENTS = [
   {
     id: "a1",
@@ -302,16 +315,23 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
       paintReels(timeWholeRef.current, Number(whole), 1);
       paintReels(timeFracRef.current, Number(frac), 1);
       if (el) {
+        const prevWins = Number(el.dataset["found"] ?? "0");
         el.dataset["found"] = String(wins);
         let lock = "";
         for (let index = SNAPS.length - 1; index >= 0; index -= 1) {
           const snap = SNAPS[index] ?? 0;
-          if (t >= snap && t < snap + 260) {
+          if (t >= snap && t < snap + LOCK_MS) {
             lock = String(index);
             break;
           }
         }
         el.dataset["lock"] = lock;
+        if (wins === 0) {
+          el.classList.remove("win-hit-a", "win-hit-b");
+        } else if (wins !== prevWins) {
+          el.classList.toggle("win-hit-a", wins % 2 === 1);
+          el.classList.toggle("win-hit-b", wins % 2 === 0);
+        }
       }
       raf = requestAnimationFrame(step);
     };
@@ -355,8 +375,10 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
             {" "}
             ·{" "}
           </span>
-          <Reels digits="8" reelRef={winsRef} />
-          <span aria-hidden="true"> escaladas</span>
+          <span className="hud-wins">
+            <Reels digits="8" reelRef={winsRef} />
+            <span aria-hidden="true"> escaladas</span>
+          </span>
           <span className="hud-sep" aria-hidden="true">
             {" · em "}
           </span>
@@ -374,7 +396,14 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
             <div className="veil" />
           </div>
           <div className="streak" />
-          <div className="scanline" />
+          <div className="scanline" aria-hidden="true">
+            <div className="scanline-mover">
+              <div className="scanline-beam">
+                <span className="scanline-trail" />
+                <span className="scanline-core" />
+              </div>
+            </div>
+          </div>
           <span className="tick tick-a">analisado</span>
           <span className="tick tick-b">analisado</span>
           <span className="tick tick-c">analisado</span>
@@ -384,7 +413,15 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
               className={`lock lock-${index} slot-${index % 3}`}
               style={{ color: chip.color, "--badge": chip.color } as CSSProperties}
             >
+              <span className="reticle" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="shockwave" aria-hidden="true" />
               <span className="ring" />
+              <span className="capture-burst">{CAPTURES[index] ?? ""}</span>
               <span className="library-badge">Scaled · {chip.n} ads</span>
             </div>
           ))}
