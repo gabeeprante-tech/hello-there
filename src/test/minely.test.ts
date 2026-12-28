@@ -5,6 +5,7 @@ import {
   clampSearchCap,
   continueSearchCap,
   meteredCharge,
+  engineModeLabel,
   receiptLabel,
   refundTokens,
 } from "@/lib/metered-tokens";
@@ -190,5 +191,12 @@ describe("metered tokens", () => {
     expect(receiptLabel({ used: 0, refunded: 100, offers: 0 })).toBe(
       "0 tokens cobrados · estorno integral",
     );
+  });
+
+  it("names the engine mode and falls back to the reserved cap", () => {
+    expect(engineModeLabel({ engineMode: "apex", reserved: 100 })).toBe("Minely Apex");
+    expect(engineModeLabel({ reserved: 60 })).toBe("Minely Flash");
+    expect(engineModeLabel({ reserved: 100 })).toBe("Minely Pulse");
+    expect(engineModeLabel({ reserved: 150 })).toBe("até 150 tokens");
   });
 });

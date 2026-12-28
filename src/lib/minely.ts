@@ -65,6 +65,7 @@ export type MySearch = {
   offers_delivered?: number | null;
   cap_reached?: boolean | null;
   scan_started?: boolean | null;
+  engine_mode?: string | null;
   summary: unknown;
   error: string | null;
   cancel_requested: boolean | null;
@@ -709,10 +710,14 @@ export async function fetchOfferCounts(jobIds: string[]): Promise<Record<string,
   return counts;
 }
 
-export async function startSearch(idea: string, maxTokens = 100): Promise<string> {
+export async function startSearch(
+  idea: string,
+  maxTokens = 100,
+  engineMode?: string,
+): Promise<string> {
   const { data, error } = await supabase.rpc("start_search", {
     p_idea: idea,
-    p_options: {},
+    p_options: engineMode ? { engine_mode: engineMode } : {},
     p_max_tokens: clampSearchCap(maxTokens),
   });
   if (error) throw new Error(error.message);

@@ -5,11 +5,57 @@ export const MIN_SEARCH_CAP = 40;
 export const MAX_SEARCH_CAP = 500;
 export const DEFAULT_SEARCH_CAP = 100;
 
-export const SEARCH_CAP_PRESETS = [
-  { cap: 60, label: "Econômica · até 60" },
-  { cap: 100, label: "Padrão · até 100" },
-  { cap: 180, label: "Profunda · até 180" },
-] as const;
+export type EngineModeId = "flash" | "pulse" | "apex";
+
+export type EngineMode = {
+  id: EngineModeId;
+  name: string;
+  cap: number;
+  subtitle: string;
+  badge: string;
+  tag?: string;
+};
+
+export const ENGINE_MODES: readonly EngineMode[] = [
+  {
+    id: "flash",
+    name: "Minely Flash",
+    cap: 60,
+    subtitle: "Varredura rápida para testar um nicho",
+    badge: "até 60 tokens",
+  },
+  {
+    id: "pulse",
+    name: "Minely Pulse",
+    cap: 100,
+    subtitle: "Padrão equilibrado com 4 agentes",
+    badge: "até 100 tokens",
+    tag: "Padrão",
+  },
+  {
+    id: "apex",
+    name: "Minely Apex",
+    cap: 180,
+    subtitle: "Escavação profunda em mais checkouts",
+    badge: "até 180 tokens",
+  },
+];
+
+export const DEFAULT_ENGINE_MODE: EngineModeId = "pulse";
+
+export function engineModeById(id: string | null | undefined): EngineMode | null {
+  return ENGINE_MODES.find((mode) => mode.id === id) ?? null;
+}
+
+export function engineModeForCap(cap: number): EngineMode | null {
+  return ENGINE_MODES.find((mode) => mode.cap === cap) ?? null;
+}
+
+export function engineModeLabel(input: { engineMode?: string | null; reserved: number }): string {
+  const named = engineModeById(input.engineMode) ?? engineModeForCap(input.reserved);
+  if (named) return named.name;
+  return `até ${input.reserved} tokens`;
+}
 
 export const METERED_FORMULA_LINE =
   "Consumo real: 25 base + 2/página + 5/oferta · sobras voltam pro saldo";

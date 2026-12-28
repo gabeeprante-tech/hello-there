@@ -96,7 +96,9 @@ describe("low balance search", () => {
         onNeedTokens={onNeedTokens}
       />,
     );
-    expect(screen.getByText("Recarregar para usar teto de 100")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Modo de mineração: Minely Pulse · até 100" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/100 tokens/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Recarregar para usar teto de 100" }));
     expect(onNeedTokens).toHaveBeenCalledTimes(1);
@@ -118,6 +120,36 @@ describe("low balance search", () => {
     expect(screen.queryByText("Carregando saldo…")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar tokens" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buscar agora" })).toBeDisabled();
+  });
+
+  it("opens the mode menu and selects Minely Apex", () => {
+    const onCap = vi.fn();
+    render(
+      <SearchBox
+        idea="velas"
+        balance={800}
+        balanceReady
+        canAfford
+        cap={100}
+        starting={false}
+        error={null}
+        onIdea={() => {}}
+        onCap={onCap}
+        onLaunch={() => {}}
+        onNeedTokens={() => {}}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Modo de mineração: Minely Pulse · até 100" }),
+    );
+    expect(screen.getByRole("listbox", { name: "Modo de mineração" })).toBeInTheDocument();
+    expect(screen.getByText("Minely Flash")).toBeInTheDocument();
+    expect(screen.getByText("Varredura rápida para testar um nicho")).toBeInTheDocument();
+    expect(
+      screen.getByText("Consumo real: 25 base + 2/página + 5/oferta · sobras voltam pro saldo"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("option", { name: /Minely Apex/ }));
+    expect(onCap).toHaveBeenCalledWith(180);
   });
 
   it("fills the composer from a starter suggestion and focuses the field", () => {

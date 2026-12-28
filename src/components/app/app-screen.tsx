@@ -11,6 +11,8 @@ import { MiningPill } from "@/components/app/mining-pill";
 import { SearchHistory } from "@/components/app/search-history";
 import { ArrowUp, Cake, Dog, HeartPulse, Scissors } from "lucide-react";
 
+import { ModePicker } from "@/components/app/mode-picker";
+
 import { Wordmark } from "@/components/product/ui";
 import { BRAND_NAME } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,9 +32,8 @@ import {
   clampSearchCap,
   continueSearchCap,
   DEFAULT_SEARCH_CAP,
+  engineModeForCap,
   isInsufficientTokens,
-  METERED_FORMULA_LINE,
-  SEARCH_CAP_PRESETS,
 } from "@/lib/metered-tokens";
 import { reservedTokens } from "@/lib/job-tokens";
 import { sessionQuery } from "@/lib/queries";
@@ -160,7 +161,7 @@ export function AppScreen({
     setStarting(true);
     setStartError(null);
     try {
-      const id = await startSearch(text, maxTokens);
+      const id = await startSearch(text, maxTokens, engineModeForCap(maxTokens)?.id);
       setIdea("");
       refreshJob();
       go("busca", id);
@@ -270,6 +271,7 @@ export function AppScreen({
             {!openJob && (
               <SearchBox
                 idea={idea}
+                balance={balance}
                 balanceReady={balanceReady}
                 canAfford={canAfford}
                 cap={cap}
@@ -367,6 +369,7 @@ export const SEARCH_SUGGESTIONS = [
 
 export function SearchBox({
   idea,
+  balance = 0,
   balanceReady,
   canAfford,
   cap = DEFAULT_SEARCH_CAP,
@@ -379,6 +382,7 @@ export function SearchBox({
   onNeedTokens,
 }: {
   idea: string;
+  balance?: number;
   balanceReady: boolean;
   canAfford: boolean;
   cap?: number;
@@ -426,50 +430,31 @@ export function SearchBox({
           O que você quer minerar
         </label>
         <div className="rounded-3xl border border-white/10 bg-[#16161a] px-3 py-2 shadow-lg transition-colors focus-within:border-white/25">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-            <input
-              ref={inputRef}
-              id="search-idea"
-              value={idea}
-              onChange={(event) => onIdea(event.target.value)}
-              placeholder="Digite um nicho, produto ou ideia..."
-              className="h-12 w-full min-w-0 bg-transparent px-1 text-base text-fg placeholder:text-fg-muted outline-none sm:flex-1 sm:px-2"
+          <input
+            ref={inputRef}
+            id="search-idea"
+            value={idea}
+            onChange={(event) => onIdea(event.target.value)}
+            placeholder="Digite um nicho, produto ou ideia..."
+            className="h-12 w-full min-w-0 bg-transparent px-1 text-base text-fg placeholder:text-fg-muted outline-none sm:px-2"
+          />
+          <div className="mt-1 flex items-center justify-between gap-2 px-1 pb-1">
+            <ModePicker
+              cap={cap}
+              balance={balance}
+              balanceReady={balanceReady}
+              onCap={(next) => onCap?.(next)}
+              onNeedTokens={onNeedTokens}
             />
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                aria-label={lowBalance ? `Recarregar para usar teto de ${cap}` : "Buscar agora"}
-                disabled={starting || !idea.trim() || !balanceReady}
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
-              >
-                <ArrowUp aria-hidden="true" className="size-4" />
-              </button>
-            </div>
+            <button
+              type="submit"
+              aria-label={lowBalance ? `Recarregar para usar teto de ${cap}` : "Buscar agora"}
+              disabled={starting || !idea.trim() || !balanceReady}
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
+            >
+              <ArrowUp aria-hidden="true" className="size-4" />
+            </button>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1 pb-1">
-            <span className="text-[11px] text-fg-muted">Teto máximo</span>
-            {SEARCH_CAP_PRESETS.map((preset) => (
-              <button
-                key={preset.cap}
-                type="button"
-                aria-pressed={cap === preset.cap}
-                className={
-                  cap === preset.cap
-                    ? "h-7 rounded-full border border-accent/40 bg-accent/15 px-2.5 text-[11px] text-fg"
-                    : "h-7 rounded-full border border-white/10 bg-white/[0.03] px-2.5 text-[11px] text-fg-secondary hover:text-fg"
-                }
-                onClick={() => onCap?.(preset.cap)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-          <p className="px-1 pb-1 text-[11px] leading-snug text-fg-muted">{METERED_FORMULA_LINE}</p>
-          {lowBalance && (
-            <p className="px-1 pb-1 text-[11px] text-fg-secondary">
-              Recarregar para usar teto de {cap}
-            </p>
-          )}
         </div>
         {error && <p className="mt-2 text-center text-sm text-warning">{error}</p>}
       </form>

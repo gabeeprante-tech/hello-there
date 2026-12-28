@@ -1,6 +1,8 @@
 import { primaryClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
+import { ModeBadge } from "@/components/app/mode-picker";
 import { TokenMeter, TokenReceipt } from "@/components/app/token-meter";
+import { jobModeLabel } from "@/lib/job-tokens";
 import { isActiveStatus, statusLabel, type MySearch } from "@/lib/minely";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +75,9 @@ export function SearchHistory({
                       {search.idea?.trim() || "Busca sem nome"}
                     </p>
                     <p className="mt-1 text-sm text-fg-muted">{when(search.created_at)}</p>
+                    <div className="mt-2">
+                      <ModeBadge label={jobModeLabel(search)} />
+                    </div>
                   </div>
                   <span
                     className={cn(

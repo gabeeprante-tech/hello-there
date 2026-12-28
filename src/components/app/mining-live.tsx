@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 import { AgentDesk } from "@/components/app/agent-desk";
+import { ModeBadge } from "@/components/app/mode-picker";
 import { TokenMeter, TokenReceipt } from "@/components/app/token-meter";
-import { reservedTokens } from "@/lib/job-tokens";
+import { jobModeLabel, reservedTokens } from "@/lib/job-tokens";
 import { OfferTile } from "@/components/app/offer-tile";
 import { ghostClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
@@ -195,7 +196,10 @@ export function MiningLive({
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <p className="type-eyebrow">Mineração ao vivo</p>
-          <h1 className="type-h2 mt-1 truncate">{job.idea?.trim() || "Mineração em andamento"}</h1>
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="type-h2 truncate">{job.idea?.trim() || "Mineração em andamento"}</h1>
+            <ModeBadge label={jobModeLabel(job)} />
+          </div>
           <p className="mt-1 text-sm text-fg-secondary">
             {cancelLocked ? "Cancelando mineração…" : statusLabel(job.status)}
           </p>

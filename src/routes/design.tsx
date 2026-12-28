@@ -270,6 +270,7 @@ function DesignPage() {
           <div className="mt-8">
             <SearchBox
               idea={idea}
+              balance={800}
               balanceReady
               canAfford
               cap={cap}
