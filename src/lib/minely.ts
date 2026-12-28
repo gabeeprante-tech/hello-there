@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { clampSearchCap } from "@/lib/metered-tokens";
 
 export type HotOffer = {
   page_id: string;
@@ -58,6 +59,12 @@ export type MySearch = {
   tokens_reserved: number | null;
   tokens_charged: number | null;
   tokens_refunded: number | null;
+  reserved_tokens?: number | null;
+  tokens_used?: number | null;
+  pages_audited?: number | null;
+  offers_delivered?: number | null;
+  cap_reached?: boolean | null;
+  scan_started?: boolean | null;
   summary: unknown;
   error: string | null;
   cancel_requested: boolean | null;
@@ -427,6 +434,7 @@ export function statusLabel(status: string | null | undefined): string {
     done: "Pronta",
     failed: "Falhou",
     cancelled: "Cancelada",
+    canceled: "Cancelada",
     timeout: "Tempo esgotado",
   };
   return (status && labels[status]) || "Sem status";
@@ -658,7 +666,7 @@ export async function fetchMySearches(): Promise<MySearch[]> {
   const { data, error } = await supabase
     .from("my_searches")
     .select(
-      "id, idea, status, percent, stage, created_at, started_at, finished_at, tokens_reserved, tokens_charged, tokens_refunded, summary, error, cancel_requested",
+      "id, idea, status, percent, stage, created_at, started_at, finished_at, tokens_reserved, tokens_charged, tokens_refunded, reserved_tokens, tokens_used, pages_audited, offers_delivered, cap_reached, scan_started, summary, error, cancel_requested",
     )
     .order("created_at", { ascending: false })
     .limit(50);
@@ -701,8 +709,12 @@ export async function fetchOfferCounts(jobIds: string[]): Promise<Record<string,
   return counts;
 }
 
-export async function startSearch(idea: string): Promise<string> {
-  const { data, error } = await supabase.rpc("start_search", { p_idea: idea, p_options: {} });
+export async function startSearch(idea: string, maxTokens = 100): Promise<string> {
+  const { data, error } = await supabase.rpc("start_search", {
+    p_idea: idea,
+    p_options: {},
+    p_max_tokens: clampSearchCap(maxTokens),
+  });
   if (error) throw new Error(error.message);
   if (typeof data !== "string" || !data) throw new Error("A busca não devolveu um identificador.");
   return data;

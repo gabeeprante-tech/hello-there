@@ -18,17 +18,23 @@ import {
   fetchHotOffers,
   fetchMySearches,
   fetchOfferCounts,
-  fetchSearchPricing,
   fetchTokenBalance,
   fetchTokenCreditTotal,
   tokenCapacity,
-  SEARCH_COST_FALLBACK,
   isActiveStatus,
   searchErrorMessage,
   startSearch,
   type MySearch,
 } from "@/lib/minely";
-import { formatInt } from "@/lib/offers";
+import {
+  clampSearchCap,
+  continueSearchCap,
+  DEFAULT_SEARCH_CAP,
+  isInsufficientTokens,
+  METERED_FORMULA_LINE,
+  SEARCH_CAP_PRESETS,
+} from "@/lib/metered-tokens";
+import { reservedTokens } from "@/lib/job-tokens";
 import { sessionQuery } from "@/lib/queries";
 import { nichoParam } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -50,6 +56,7 @@ export function AppScreen({
   const signedIn = Boolean(session.data);
 
   const [idea, setIdea] = useState(nicho ?? "");
+  const [cap, setCap] = useState(DEFAULT_SEARCH_CAP);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [tokensOpen, setTokensOpen] = useState(false);
@@ -80,12 +87,6 @@ export function AppScreen({
     enabled: signedIn,
     queryFn: fetchTokenCreditTotal,
     staleTime: 10_000,
-  });
-  const pricingQuery = useQuery({
-    queryKey: ["search-pricing", session.data],
-    enabled: signedIn,
-    queryFn: fetchSearchPricing,
-    staleTime: 60_000,
   });
   const searchesQuery = useQuery({
     queryKey: ["my-searches", session.data],
@@ -148,18 +149,25 @@ export function AppScreen({
     });
   }
 
-  async function launch() {
-    const text = idea.trim();
+  async function launch(nextIdea = idea, nextCap = cap) {
+    const text = nextIdea.trim();
+    const maxTokens = clampSearchCap(nextCap);
     if (!text || starting) return;
+    if (balanceReady && balance < maxTokens) {
+      setTokensOpen(true);
+      return;
+    }
     setStarting(true);
     setStartError(null);
     try {
-      const id = await startSearch(text);
+      const id = await startSearch(text, maxTokens);
       setIdea("");
       refreshJob();
       go("busca", id);
     } catch (cause) {
-      setStartError(searchErrorMessage(cause instanceof Error ? cause.message : ""));
+      const message = cause instanceof Error ? cause.message : "";
+      if (isInsufficientTokens(message)) setTokensOpen(true);
+      else setStartError(searchErrorMessage(message));
     } finally {
       setStarting(false);
     }
@@ -170,11 +178,10 @@ export function AppScreen({
     await navigate({ to: "/" });
   }
 
-  const cost = pricingQuery.data?.tokensPerSearch ?? SEARCH_COST_FALLBACK;
   const balanceReady = balanceQuery.isFetched;
   const balance = balanceQuery.data ?? 0;
   const capacity = tokenCapacity(balance, creditQuery.data ?? 0);
-  const canAfford = balanceReady && balance >= cost;
+  const canAfford = balanceReady && balance >= cap;
 
   if (!session.isFetched || !signedIn) {
     return (
@@ -265,10 +272,12 @@ export function AppScreen({
                 idea={idea}
                 balanceReady={balanceReady}
                 canAfford={canAfford}
+                cap={cap}
                 starting={starting}
                 error={startError}
                 idle={!jobId || !searchesQuery.isFetched}
                 onIdea={setIdea}
+                onCap={setCap}
                 onLaunch={() => void launch()}
                 onNeedTokens={() => setTokensOpen(true)}
               />
@@ -276,10 +285,22 @@ export function AppScreen({
             {openJob ? (
               <MiningLive
                 job={openJob}
+                balance={balance}
                 onBrowse={() => go("feed")}
                 onRetry={() => go("busca")}
                 onNewSearch={() => go("busca")}
                 onChanged={refreshJob}
+                onContinue={() => {
+                  const nextCap = continueSearchCap(reservedTokens(openJob));
+                  setIdea(openJob.idea ?? "");
+                  setCap(nextCap);
+                  if (balance < nextCap) {
+                    setTokensOpen(true);
+                    return;
+                  }
+                  void launch(openJob.idea ?? "", nextCap);
+                }}
+                onNeedTokens={() => setTokensOpen(true)}
               />
             ) : jobId && searchesQuery.isFetched ? (
               <MissingJob jobId={jobId} searches={searches} onOpen={(id) => go("busca", id)} />
@@ -307,12 +328,7 @@ export function AppScreen({
         />
       )}
       {tokensOpen && (
-        <TokensModal
-          balance={balance}
-          capacity={capacity}
-          cost={cost}
-          onClose={() => setTokensOpen(false)}
-        />
+        <TokensModal balance={balance} capacity={capacity} onClose={() => setTokensOpen(false)} />
       )}
     </div>
   );
@@ -353,20 +369,24 @@ export function SearchBox({
   idea,
   balanceReady,
   canAfford,
+  cap = DEFAULT_SEARCH_CAP,
   starting,
   error,
   idle = false,
   onIdea,
+  onCap,
   onLaunch,
   onNeedTokens,
 }: {
   idea: string;
   balanceReady: boolean;
   canAfford: boolean;
+  cap?: number;
   starting: boolean;
   error: string | null;
   idle?: boolean;
   onIdea: (value: string) => void;
+  onCap?: (value: number) => void;
   onLaunch: () => void;
   onNeedTokens: () => void;
 }) {
@@ -405,35 +425,51 @@ export function SearchBox({
         <label className="sr-only" htmlFor="search-idea">
           O que você quer minerar
         </label>
-        <div className="flex flex-col gap-1 rounded-3xl border border-white/10 bg-[#16161a] px-3 py-2 shadow-lg transition-colors focus-within:border-white/25 sm:flex-row sm:items-center sm:gap-2">
-          <input
-            ref={inputRef}
-            id="search-idea"
-            value={idea}
-            onChange={(event) => onIdea(event.target.value)}
-            placeholder="Digite um nicho, produto ou ideia..."
-            className="h-12 w-full min-w-0 bg-transparent px-1 text-base text-fg placeholder:text-fg-muted outline-none sm:flex-1 sm:px-2"
-          />
-          <div className="flex justify-end">
-            {lowBalance ? (
-              <button
-                type="button"
-                className="h-9 shrink-0 rounded-full px-3 text-sm text-fg-secondary hover:bg-white/5 hover:text-fg"
-                onClick={onNeedTokens}
-              >
-                Adicionar tokens
-              </button>
-            ) : (
+        <div className="rounded-3xl border border-white/10 bg-[#16161a] px-3 py-2 shadow-lg transition-colors focus-within:border-white/25">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <input
+              ref={inputRef}
+              id="search-idea"
+              value={idea}
+              onChange={(event) => onIdea(event.target.value)}
+              placeholder="Digite um nicho, produto ou ideia..."
+              className="h-12 w-full min-w-0 bg-transparent px-1 text-base text-fg placeholder:text-fg-muted outline-none sm:flex-1 sm:px-2"
+            />
+            <div className="flex justify-end">
               <button
                 type="submit"
-                aria-label="Buscar agora"
+                aria-label={lowBalance ? `Recarregar para usar teto de ${cap}` : "Buscar agora"}
                 disabled={starting || !idea.trim() || !balanceReady}
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
               >
                 <ArrowUp aria-hidden="true" className="size-4" />
               </button>
-            )}
+            </div>
           </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1 pb-1">
+            <span className="text-[11px] text-fg-muted">Teto máximo</span>
+            {SEARCH_CAP_PRESETS.map((preset) => (
+              <button
+                key={preset.cap}
+                type="button"
+                aria-pressed={cap === preset.cap}
+                className={
+                  cap === preset.cap
+                    ? "h-7 rounded-full border border-accent/40 bg-accent/15 px-2.5 text-[11px] text-fg"
+                    : "h-7 rounded-full border border-white/10 bg-white/[0.03] px-2.5 text-[11px] text-fg-secondary hover:text-fg"
+                }
+                onClick={() => onCap?.(preset.cap)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <p className="px-1 pb-1 text-[11px] leading-snug text-fg-muted">{METERED_FORMULA_LINE}</p>
+          {lowBalance && (
+            <p className="px-1 pb-1 text-[11px] text-fg-secondary">
+              Recarregar para usar teto de {cap}
+            </p>
+          )}
         </div>
         {error && <p className="mt-2 text-center text-sm text-warning">{error}</p>}
       </form>

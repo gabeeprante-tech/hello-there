@@ -96,9 +96,9 @@ describe("low balance search", () => {
         onNeedTokens={onNeedTokens}
       />,
     );
-    expect(screen.queryByRole("button", { name: "Buscar agora" })).not.toBeInTheDocument();
+    expect(screen.getByText("Recarregar para usar teto de 100")).toBeInTheDocument();
     expect(screen.queryByText(/100 tokens/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar tokens" }));
+    fireEvent.click(screen.getByRole("button", { name: "Recarregar para usar teto de 100" }));
     expect(onNeedTokens).toHaveBeenCalledTimes(1);
   });
 

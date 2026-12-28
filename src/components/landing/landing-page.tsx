@@ -500,7 +500,7 @@ const PLANS = [
     featured: false,
     points: [
       "Feed completo de ofertas quentes",
-      "2 buscas ao vivo em nichos novos, ou 10 em cache",
+      "Teto de busca escolhível, com devolução do que não usar",
       "Swipe file ilimitado",
     ],
   },
@@ -511,7 +511,7 @@ const PLANS = [
     featured: true,
     points: [
       "Tudo do Starter",
-      "Até 8 buscas ao vivo em nichos novos, ou 32 em cache",
+      "Mais tokens por mês para varrer com teto maior",
       "Prioridade na fila de mineração",
     ],
   },
@@ -522,7 +522,7 @@ const PLANS = [
     featured: false,
     points: [
       "Para operações e agências",
-      "Até 22 buscas ao vivo em nichos novos, ou 88 em cache",
+      "Volume alto de mineração com o mesmo consumo medido",
       "Maior volume de monitoramento",
     ],
   },
@@ -533,9 +533,12 @@ function Pricing() {
     <section id="precos" className="section-y reveal page-x">
       <div className="mx-auto max-w-[1120px]">
         <h2 className="type-h2 text-center">Planos</h2>
-        <p className="mx-auto mt-4 max-w-[42ch] rounded-full border border-white/[0.08] bg-surface-1 px-4 py-2 text-center text-sm text-fg-secondary">
-          Toda conta nasce com 100 tokens grátis · 100 tokens por nicho novo · 25 tokens em nicho em
-          cache
+        <p className="mx-auto mt-4 max-w-[62ch] text-center text-sm text-fg-secondary">
+          25 base + 2 por página conferida + 5 por oferta validada · teto escolhível com devolução
+          automática do que não usar
+        </p>
+        <p className="mx-auto mt-2 text-center text-xs text-fg-muted">
+          Tokens mensais renovam todo mês · Trimestral com desconto
         </p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {PLANS.map((plan) => (
@@ -565,6 +568,7 @@ function Pricing() {
                 <span className="text-base font-normal text-fg-muted"> /mês</span>
               </p>
               <p className="relative mt-1 text-sm text-fg-secondary">{plan.tokens}</p>
+              <p className="relative mt-1 text-xs text-fg-muted">Tokens mensais renovam todo mês</p>
               <ul className="relative mt-5 grid gap-2">
                 {plan.points.map((point) => (
                   <li key={point} className="flex items-start gap-2 text-sm text-fg-secondary">
@@ -583,6 +587,9 @@ function Pricing() {
             </article>
           ))}
         </div>
+        <p className="mx-auto mt-5 max-w-[62ch] rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-center text-sm text-fg-secondary">
+          Recargas avulsas sem validade · +250 tokens por R$ 59 · +600 tokens por R$ 119
+        </p>
       </div>
     </section>
   );
@@ -597,7 +604,7 @@ function Faq({ known }: { known: string[] }) {
     },
     {
       q: "Como funcionam os tokens?",
-      a: "Toda conta nasce com 100 tokens grátis. Um nicho novo usa 100 tokens. Um nicho em cache usa 25 tokens.",
+      a: "Toda conta nasce com 100 tokens grátis. Cada busca reserva um teto e cobra 25 base + 2 por página conferida + 5 por oferta validada. O que não for usado volta para o saldo.",
     },
     {
       q: "Os preços são realmente conferidos?",

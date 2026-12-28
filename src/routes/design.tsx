@@ -18,6 +18,7 @@ import { Clock, Flame, Layers, Sparkles } from "lucide-react";
 import { HotFeed } from "@/components/app/hot-feed";
 import { SearchBox } from "@/components/app/app-screen";
 import { TokenRingButton } from "@/components/app/token-ring";
+import { TokensModal } from "@/components/app/tokens-modal";
 import { MiningTelemetry } from "@/components/app/mining-live";
 import { miningPipeline } from "@/lib/minely";
 import { MinelySelect } from "@/components/product/minely-select";
@@ -83,6 +84,8 @@ function DesignPage() {
   const [busy, setBusy] = useState(niche);
   const [sort, setSort] = useState("hot");
   const [idea, setIdea] = useState("");
+  const [cap, setCap] = useState(100);
+  const [tokensOpen, setTokensOpen] = useState(false);
 
   return (
     <div className="min-h-svh bg-bg text-fg">
@@ -94,7 +97,7 @@ function DesignPage() {
         <section className="mt-20">
           <h2 className="type-h3">Saldo</h2>
           <div className="mt-8 flex items-center gap-4">
-            <TokenRingButton balance={800} capacity={1000} onClick={() => undefined} />
+            <TokenRingButton balance={800} capacity={1000} onClick={() => setTokensOpen(true)} />
             <TokenRingButton balance={180} capacity={1000} onClick={() => undefined} />
             <TokenRingButton balance={0} capacity={1000} onClick={() => undefined} />
           </div>
@@ -269,10 +272,12 @@ function DesignPage() {
               idea={idea}
               balanceReady
               canAfford
+              cap={cap}
               starting={false}
               error={null}
               idle
               onIdea={setIdea}
+              onCap={setCap}
               onLaunch={() => undefined}
               onNeedTokens={() => undefined}
             />
@@ -398,6 +403,9 @@ function DesignPage() {
           </div>
         </section>
       </main>
+      {tokensOpen && (
+        <TokensModal balance={800} capacity={1000} onClose={() => setTokensOpen(false)} />
+      )}
     </div>
   );
 }

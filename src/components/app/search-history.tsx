@@ -1,5 +1,6 @@
 import { primaryClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
+import { TokenMeter, TokenReceipt } from "@/components/app/token-meter";
 import { isActiveStatus, statusLabel, type MySearch } from "@/lib/minely";
 import { cn } from "@/lib/utils";
 
@@ -95,9 +96,12 @@ export function SearchHistory({
                 </div>
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-secondary">
                   <span>{formatInt(counts[search.id] ?? 0)} ofertas</span>
-                  <span>{formatInt(search.tokens_charged ?? 0)} tokens cobrados</span>
-                  <span>{formatInt(search.tokens_refunded ?? 0)} devolvidos</span>
                 </div>
+                {active ? (
+                  <TokenMeter job={search} />
+                ) : (
+                  <TokenReceipt job={search} offers={counts[search.id] ?? 0} />
+                )}
               </button>
             </li>
           );

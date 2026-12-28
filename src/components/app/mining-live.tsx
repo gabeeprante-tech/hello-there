@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 import { AgentDesk } from "@/components/app/agent-desk";
+import { TokenMeter, TokenReceipt } from "@/components/app/token-meter";
+import { reservedTokens } from "@/lib/job-tokens";
 import { OfferTile } from "@/components/app/offer-tile";
 import { ghostClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
@@ -38,16 +40,22 @@ function countersFrom(events: SearchEvent[], offerCount: number): SearchCounters
 
 export function MiningLive({
   job,
+  balance = 0,
   onBrowse,
   onRetry,
   onNewSearch,
   onChanged,
+  onContinue,
+  onNeedTokens,
 }: {
   job: MySearch;
+  balance?: number;
   onBrowse: () => void;
   onRetry: () => void;
   onNewSearch: () => void;
   onChanged: () => void;
+  onContinue?: () => void;
+  onNeedTokens?: () => void;
 }) {
   const [events, setEvents] = useState<SearchEvent[]>([]);
   const [offers, setOffers] = useState<JobOffer[]>([]);
@@ -191,6 +199,32 @@ export function MiningLive({
           <p className="mt-1 text-sm text-fg-secondary">
             {cancelLocked ? "Cancelando mineração…" : statusLabel(job.status)}
           </p>
+          {active ? (
+            <TokenMeter job={job} />
+          ) : (
+            <TokenReceipt job={job} offers={liveOffers.length} />
+          )}
+          {!active && job.cap_reached ? (
+            <div className="mt-3 max-w-xl rounded-2xl border border-white/[0.08] bg-white/[0.025] px-3 py-3">
+              <p className="text-sm text-fg-secondary">
+                Os agentes atingiram o teto de {reservedTokens(job)} tokens e encerraram com as
+                ofertas já validadas.
+              </p>
+              <button
+                type="button"
+                className="mt-3 inline-flex h-9 items-center rounded-full bg-accent px-3 text-sm text-on-accent hover:bg-accent-hover"
+                onClick={() => {
+                  if (!onContinue) return;
+                  onContinue();
+                }}
+              >
+                Continuar varredura (+50 tokens)
+              </button>
+              {balance < reservedTokens(job) + 50 && onNeedTokens ? (
+                <span className="sr-only">Saldo insuficiente para continuar</span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={ghostClass} onClick={onNewSearch}>

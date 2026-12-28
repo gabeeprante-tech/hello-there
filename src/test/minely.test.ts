@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import {
+  cappedCharge,
+  clampSearchCap,
+  continueSearchCap,
+  meteredCharge,
+  receiptLabel,
+  refundTokens,
+} from "@/lib/metered-tokens";
 import { getScaleTier } from "@/lib/scale-tier";
 
 import {
@@ -153,5 +161,34 @@ describe("scale tiers", () => {
     expect(getScaleTier(29)?.id).toBe("inicio");
     expect(getScaleTier(0)?.label).toBe("INÍCIO");
     expect(getScaleTier(null)).toBeNull();
+  });
+});
+
+describe("metered tokens", () => {
+  it("charges 25 base plus 2 per page and 5 per offer", () => {
+    expect(meteredCharge(0, 0)).toBe(25);
+    expect(meteredCharge(3, 2)).toBe(25 + 6 + 10);
+    expect(cappedCharge(40, 20, 100)).toBe(100);
+  });
+
+  it("clamps the search cap to 40–500 and adds 50 for a continuation", () => {
+    expect(clampSearchCap(12)).toBe(40);
+    expect(clampSearchCap(900)).toBe(500);
+    expect(clampSearchCap(100)).toBe(100);
+    expect(continueSearchCap(100)).toBe(150);
+    expect(continueSearchCap(480)).toBe(500);
+  });
+
+  it("refunds the unused reservation and labels the receipt", () => {
+    expect(refundTokens(100, 42)).toBe(58);
+    expect(receiptLabel({ used: 42, refunded: 58, offers: 7 })).toBe(
+      "42 tokens usados · 58 devolvidos · 7 ofertas",
+    );
+    expect(receiptLabel({ used: 100, refunded: 0, offers: 4 })).toBe(
+      "100 tokens usados · teto atingido",
+    );
+    expect(receiptLabel({ used: 0, refunded: 100, offers: 0 })).toBe(
+      "0 tokens cobrados · estorno integral",
+    );
   });
 });

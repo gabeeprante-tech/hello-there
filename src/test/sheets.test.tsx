@@ -16,7 +16,7 @@ function renderTokens(onClose: () => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <TokensModal balance={0} capacity={250} cost={100} onClose={onClose} />
+      <TokensModal balance={0} capacity={250} onClose={onClose} />
     </QueryClientProvider>,
   );
 }
