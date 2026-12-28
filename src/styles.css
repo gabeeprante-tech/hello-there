@@ -1206,6 +1206,40 @@
 .hero-screen {
   overflow-x: clip;
 }
+.hero-screen {
+  min-height: 100svh;
+}
+.hero-copy {
+  padding-top: 3.5rem;
+  padding-bottom: 0;
+}
+.hero-screen .aurora-wash {
+  top: calc(50% + 1.75rem);
+  height: 70%;
+  transform: translateY(-50%);
+}
+.hero-screen .aurora-main {
+  top: calc(50% + 1.75rem);
+  animation-name: hero-aurora-drift;
+}
+@keyframes hero-aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, -50%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.5%, calc(-50% - 2%), 0) scale(1.04);
+  }
+}
+@media (min-width: 768px) {
+  .hero-copy {
+    padding-top: 4rem;
+  }
+  .hero-screen .aurora-wash,
+  .hero-screen .aurora-main {
+    top: calc(50% + 2rem);
+  }
+}
 .agent-field {
   position: absolute;
   z-index: 4;
@@ -1409,8 +1443,8 @@
 }
 @media (max-width: 767px) {
   .hero-copy {
-    padding-top: 4.75rem;
-    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+    padding-top: 3.5rem;
+    padding-bottom: env(safe-area-inset-bottom);
   }
   h1.hero-title {
     margin-top: 16px;

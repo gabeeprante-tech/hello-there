@@ -215,9 +215,9 @@ export function LandingPage({
       <div className="page-mesh" aria-hidden="true" />
       <TopNav />
       <main className="relative z-[1]">
-        <section className="hero-screen relative min-h-svh">
+        <section className="hero-screen relative flex min-h-[100svh] flex-col justify-center">
           <Aurora />
-          <div className="hero-copy relative z-10 flex flex-col items-center page-x text-center md:h-full md:justify-center md:pb-6 md:pt-16">
+          <div className="hero-copy relative z-10 flex w-full flex-col items-center page-x text-center">
             <p className="live-pill">
               <span
                 className="live-dot size-1.5 shrink-0 rounded-full bg-accent"
