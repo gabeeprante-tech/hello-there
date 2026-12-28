@@ -35,7 +35,7 @@ export function SearchHistory({
       <p className="type-eyebrow">Histórico</p>
       <h1 className="type-h2 mt-2">Minhas buscas</h1>
       <p className="mt-2 max-w-[46ch] text-base text-fg-secondary">
-        Acompanhe o que está na fila e abra o resultado quando a ronda terminar.
+        Acompanhe o que está na fila e abra o resultado quando a mineração terminar.
       </p>
 
       {loading && (

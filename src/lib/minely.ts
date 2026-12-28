@@ -389,38 +389,124 @@ export function applyEventCounters(current: SearchCounters, event: SearchEvent):
   return next;
 }
 
+function looksPortuguese(value: string): boolean {
+  return (
+    /[áàâãéêíóôõúç]/i.test(value) ||
+    /\b(busca|oferta|etapa|página|anunciante|mineração|fila|plano)\b/i.test(value)
+  );
+}
+
 export function eventLabel(event: SearchEvent): string {
-  if (event.message?.trim()) return event.message.trim();
   const labels: Record<string, string> = {
-    job_started: "A ronda começou.",
-    plan_ready: "O plano da busca está pronto.",
-    stage: event.stage ? `Etapa: ${event.stage}` : "Nova etapa da busca.",
-    search_progress: "Mais uma busca concluída.",
+    job_started: "A mineração começou.",
+    plan_ready: "As variações do nicho estão prontas.",
+    stage: event.stage ? `Etapa: ${event.stage}` : "Nova etapa da mineração.",
+    search_progress: "Mais uma busca na biblioteca concluída.",
     phase_started: "Nova fase da varredura.",
     advertiser_progress: "Mais um anunciante analisado.",
     landing_progress: "Mais uma página conferida.",
-    classify_progress: "Classificando o que já foi lido.",
-    offer_found: "Uma oferta entrou na ronda.",
+    classify_progress: "Classificando as ofertas encontradas.",
+    offer_found: "Uma oferta entrou na mineração.",
     offer_final: "Uma oferta foi confirmada.",
     phase_ready: "Uma fase terminou e as ofertas apareceram.",
-    job_finished: "A busca terminou.",
-    job_failed: "A busca falhou.",
-    job_cancelled: "A busca foi cancelada.",
-    job_timeout: "A busca passou do tempo limite.",
+    job_finished: "A mineração terminou.",
+    job_failed: "A mineração falhou.",
+    job_cancelled: "A mineração foi cancelada.",
+    job_timeout: "A mineração passou do tempo limite.",
   };
-  return labels[event.type] ?? "Atualização da busca.";
+  const message = event.message?.trim();
+  if (message && looksPortuguese(message)) return message;
+  return labels[event.type] ?? "Atualização da mineração.";
 }
 
 export function statusLabel(status: string | null | undefined): string {
   const labels: Record<string, string> = {
     queued: "Na fila",
-    running: "Em andamento",
+    running: "Minerando…",
     done: "Pronta",
     failed: "Falhou",
     cancelled: "Cancelada",
     timeout: "Tempo esgotado",
   };
   return (status && labels[status]) || "Sem status";
+}
+
+export type MiningStepId = "expand" | "scan" | "audit" | "rank";
+export type MiningStepState = "pending" | "active" | "done";
+
+export type MiningStep = {
+  id: MiningStepId;
+  label: string;
+  state: MiningStepState;
+  count: number | null;
+};
+
+const MINING_STEPS: { id: MiningStepId; label: string }[] = [
+  { id: "expand", label: "Expandindo variações do nicho" },
+  { id: "scan", label: "Varrendo Biblioteca de Anúncios" },
+  { id: "audit", label: "Auditando páginas e preços" },
+  { id: "rank", label: "Classificando ofertas escaladas" },
+];
+
+/** Search terms emitted while the niche is expanded. */
+export function miningTerms(events: SearchEvent[]): string[] {
+  const terms: string[] = [];
+  const push = (value: unknown) => {
+    const label = text(value);
+    if (label && !terms.includes(label)) terms.push(label);
+  };
+  for (const event of events) {
+    const payload = asRecord(event.payload);
+    for (const key of ["queries", "terms", "keywords", "variations", "searches_planned"]) {
+      const raw = payload[key];
+      if (Array.isArray(raw)) raw.forEach(push);
+    }
+    push(payload["query"]);
+    push(payload["term"]);
+    push(payload["keyword"]);
+  }
+  return terms.slice(0, 8);
+}
+
+export function miningPipeline(
+  status: string | null | undefined,
+  events: SearchEvent[],
+  counters: SearchCounters,
+): MiningStep[] {
+  const types = new Set(events.map((event) => event.type));
+  let current = 0;
+  if (
+    types.has("search_progress") ||
+    types.has("advertiser_progress") ||
+    types.has("phase_started") ||
+    counters.searches > 0 ||
+    counters.advertisers > 0
+  ) {
+    current = 1;
+  }
+  if (types.has("landing_progress") || counters.pages > 0) current = 2;
+  if (
+    types.has("classify_progress") ||
+    types.has("offer_found") ||
+    types.has("offer_final") ||
+    types.has("phase_ready") ||
+    counters.offers > 0
+  ) {
+    current = 3;
+  }
+  const finished =
+    status === "done" || status === "failed" || status === "cancelled" || status === "timeout";
+  const counts = [
+    null,
+    counters.searches || counters.advertisers || null,
+    counters.pages || null,
+    counters.offers || null,
+  ];
+  return MINING_STEPS.map((step, index) => ({
+    ...step,
+    state: finished || index < current ? "done" : index === current ? "active" : "pending",
+    count: counts[index] ?? null,
+  }));
 }
 
 /** Turns a raw job or network error into a short Portuguese sentence. */

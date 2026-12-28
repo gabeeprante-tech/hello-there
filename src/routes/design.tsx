@@ -18,6 +18,8 @@ import { Clock, Flame, Layers, Sparkles } from "lucide-react";
 import { HotFeed } from "@/components/app/hot-feed";
 import { SearchBox } from "@/components/app/app-screen";
 import { TokenRingButton } from "@/components/app/token-ring";
+import { MiningTelemetry } from "@/components/app/mining-live";
+import { miningPipeline } from "@/lib/minely";
 import { MinelySelect } from "@/components/product/minely-select";
 import { Aurora } from "@/components/product/ui";
 import { BRAND_NAME, DEFAULT_DEMO_NICHE } from "@/config/brand";
@@ -118,6 +120,48 @@ function DesignPage() {
           <h2 className="type-h3">Filtros</h2>
           <div className="mt-8">
             <HotFeed offers={[]} loading={false} error={null} />
+          </div>
+        </section>
+
+        <section className="mt-20">
+          <h2 className="type-h3">Mineração ao vivo</h2>
+          <div className="mt-8">
+            <MiningTelemetry
+              status="running"
+              steps={miningPipeline(
+                "running",
+                [
+                  {
+                    job_id: "demo",
+                    seq: 1,
+                    type: "search_progress",
+                    stage: null,
+                    percent: 28,
+                    message: null,
+                    payload: { queries: ["renda extra", "renda extra com ia"], searches: 6 },
+                    created_at: null,
+                  },
+                ],
+                { searches: 6, advertisers: 0, pages: 0, offers: 0 },
+              )}
+              terms={["renda extra", "renda extra com ia"]}
+              counters={{ searches: 6, advertisers: 0, pages: 0, offers: 0 }}
+              events={[
+                {
+                  job_id: "demo",
+                  seq: 1,
+                  type: "search_progress",
+                  stage: null,
+                  percent: 28,
+                  message: null,
+                  payload: {},
+                  created_at: null,
+                },
+              ]}
+              percent={28}
+              indeterminate={false}
+              queued={false}
+            />
           </div>
         </section>
 

@@ -21,7 +21,7 @@ export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
       { title: `${BRAND_NAME} — ofertas quentes` },
-      { name: "description", content: "Veja as ofertas quentes e acompanhe a ronda do bot." },
+      { name: "description", content: "Veja as ofertas quentes e acompanhe a mineração ao vivo." },
       { name: "theme-color", content: "#0A0A0B" },
     ],
   }),

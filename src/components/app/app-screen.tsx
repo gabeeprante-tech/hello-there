@@ -6,7 +6,8 @@ import { AccountMenu } from "@/components/app/account-menu";
 import { HotFeed } from "@/components/app/hot-feed";
 import { TokenRingButton } from "@/components/app/token-ring";
 import { TokensModal } from "@/components/app/tokens-modal";
-import { Ronda } from "@/components/app/ronda";
+import { MiningLive } from "@/components/app/mining-live";
+import { MiningPill } from "@/components/app/mining-pill";
 import { SearchHistory } from "@/components/app/search-history";
 import { ArrowUp, Cake, Dog, HeartPulse, Scissors } from "lucide-react";
 
@@ -52,6 +53,10 @@ export function AppScreen({
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [tokensOpen, setTokensOpen] = useState(false);
+  const [donePill, setDonePill] = useState<{ id: string; idea: string; offers: number } | null>(
+    null,
+  );
+  const previousActiveId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!session.isFetched) return;
@@ -103,6 +108,25 @@ export function AppScreen({
     () => searches.find((search) => isActiveStatus(search.status)) ?? null,
     [searches],
   );
+
+  useEffect(() => {
+    if (activeJob) {
+      previousActiveId.current = activeJob.id;
+      setDonePill(null);
+      return;
+    }
+    const finishedId = previousActiveId.current;
+    if (!finishedId) return;
+    const finished = searches.find((search) => search.id === finishedId);
+    previousActiveId.current = null;
+    if (finished?.status === "done") {
+      setDonePill({
+        id: finished.id,
+        idea: finished.idea ?? "",
+        offers: countsQuery.data?.[finished.id] ?? 0,
+      });
+    }
+  }, [activeJob, countsQuery.data, searches]);
   const openJob = searches.find((search) => search.id === jobId) ?? null;
 
   const refreshJob = useCallback(() => {
@@ -204,24 +228,6 @@ export function AppScreen({
             : "mx-auto w-full min-w-0 max-w-[1280px] overflow-x-clip px-4 py-8 md:px-8"
         }
       >
-        {activeJob && view !== "busca" && (
-          <button
-            type="button"
-            onClick={() => go("busca", activeJob.id)}
-            className="mb-6 flex w-full items-center justify-between gap-3 rounded-lg border border-hairline bg-surface-1 px-4 py-3 text-left"
-          >
-            <span>
-              <span className="block text-sm text-fg">Busca em andamento: {activeJob.idea}</span>
-              <span className="text-sm text-fg-muted">
-                Você pode navegar normalmente — os resultados aparecem aqui assim que prontos
-              </span>
-            </span>
-            <span className="type-num text-sm text-accent">
-              {formatInt(activeJob.percent ?? 0)}%
-            </span>
-          </button>
-        )}
-
         {view === "feed" && (
           <HotFeed
             offers={offersQuery.data ?? []}
@@ -250,22 +256,25 @@ export function AppScreen({
 
         {view === "busca" && (
           <div className={openJob || (jobId && searchesQuery.isFetched) ? "grid gap-8" : undefined}>
-            <SearchBox
-              idea={idea}
-              balanceReady={balanceReady}
-              canAfford={canAfford}
-              starting={starting}
-              error={startError}
-              idle={!openJob && !(jobId && searchesQuery.isFetched)}
-              onIdea={setIdea}
-              onLaunch={() => void launch()}
-              onNeedTokens={() => setTokensOpen(true)}
-            />
+            {!openJob && (
+              <SearchBox
+                idea={idea}
+                balanceReady={balanceReady}
+                canAfford={canAfford}
+                starting={starting}
+                error={startError}
+                idle={!jobId || !searchesQuery.isFetched}
+                onIdea={setIdea}
+                onLaunch={() => void launch()}
+                onNeedTokens={() => setTokensOpen(true)}
+              />
+            )}
             {openJob ? (
-              <Ronda
+              <MiningLive
                 job={openJob}
                 onBrowse={() => go("feed")}
                 onRetry={() => go("busca")}
+                onNewSearch={() => go("busca")}
                 onChanged={refreshJob}
               />
             ) : jobId && searchesQuery.isFetched ? (
@@ -274,6 +283,25 @@ export function AppScreen({
           </div>
         )}
       </main>
+      {view !== "busca" && activeJob && (
+        <MiningPill
+          idea={activeJob.idea ?? ""}
+          offers={countsQuery.data?.[activeJob.id] ?? 0}
+          onOpen={() => go("busca", activeJob.id)}
+        />
+      )}
+      {view !== "busca" && !activeJob && donePill && (
+        <MiningPill
+          idea={donePill.idea}
+          offers={donePill.offers}
+          done
+          onOpen={() => {
+            setDonePill(null);
+            go("busca", donePill.id);
+          }}
+          onDismiss={() => setDonePill(null)}
+        />
+      )}
       {tokensOpen && (
         <TokensModal
           balance={balance}

@@ -68,7 +68,12 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
             <h3 className="truncate text-[15px] font-semibold text-fg">
               {offer.advertiser || "Anunciante"}
             </h3>
-            {offer.status === "provisional" && (
+            {fresh && (
+              <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 type-caption text-accent">
+                Encontrada agora
+              </span>
+            )}
+            {offer.status === "provisional" && !fresh && (
               <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 type-caption text-warning">
                 provisória
               </span>
