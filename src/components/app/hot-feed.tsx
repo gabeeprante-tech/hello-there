@@ -103,7 +103,7 @@ export function HotFeed({
         </p>
       </div>
 
-      <div className="sticky top-[7.4rem] z-20 -mx-4 mt-6 border-y border-hairline bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
+      <div className="static -mx-4 mt-6 border-y border-hairline bg-bg px-4 py-3 md:hidden">
         <div className="flex items-center gap-2">
           <label className="block min-w-0 flex-1">
             <span className="sr-only">Buscar no feed</span>

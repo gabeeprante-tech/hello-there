@@ -1,7 +1,7 @@
 import { formatInt } from "@/lib/offers";
 import { tokenFillRatio, tokenRingTone } from "@/lib/minely";
 
-const SIZE = 28;
+const SIZE = 32;
 const STROKE = 3;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -19,15 +19,16 @@ export function TokenRingButton({
   const tone = tokenRingTone(ratio, balance);
   const offset = CIRCUMFERENCE * (1 - ratio);
   const stroke = tone === "ok" ? "#7fd9a2" : tone === "low" ? "#e6c36a" : "#c45c5c";
+  const label = `${formatInt(balance)} / ${formatInt(capacity)} tokens`;
 
   return (
     <button
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      aria-label={`${formatInt(balance)} de ${formatInt(capacity)} tokens. Abrir Tokens e Planos`}
-      title={`${formatInt(balance)} / ${formatInt(capacity)} tokens`}
-      className="flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-hairline bg-surface-1 py-1 pl-1 pr-2.5"
+      aria-label={`${label}. Abrir Tokens e Planos`}
+      title={label}
+      className="group relative grid min-h-9 min-w-9 place-items-center rounded-full"
     >
       <svg
         width={SIZE}
@@ -57,9 +58,11 @@ export function TokenRingButton({
           className="transition-[stroke-dashoffset] duration-500 ease-out"
         />
       </svg>
-      <span className="type-num text-sm text-fg md:hidden">{formatInt(balance)}</span>
-      <span className="type-num hidden text-sm text-fg md:inline">
-        {formatInt(balance)} / {formatInt(capacity)}
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute right-0 top-[calc(100%+6px)] z-40 whitespace-nowrap rounded-md border border-hairline bg-[#141416] px-2 py-1 text-xs text-fg opacity-0 shadow-card transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      >
+        {label}
       </span>
     </button>
   );

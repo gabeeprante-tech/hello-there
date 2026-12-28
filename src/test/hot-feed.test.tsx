@@ -7,6 +7,9 @@ describe("hot feed filters", () => {
   it("keeps mobile filters behind the Filtros button", () => {
     render(<HotFeed offers={[]} loading={false} error={null} />);
     expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+    const mobileBar = screen.getByPlaceholderText("Buscar ofertas").closest("div.static");
+    expect(mobileBar).not.toBeNull();
+    expect(mobileBar?.className).not.toContain("sticky");
     expect(screen.queryByRole("dialog", { name: "Filtros" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
     expect(screen.getByRole("dialog", { name: "Filtros" })).toBeInTheDocument();
