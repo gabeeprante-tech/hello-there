@@ -171,7 +171,7 @@ function AuthPage() {
   }
 
   return (
-    <div className="relative min-h-svh bg-bg text-fg">
+    <div className="relative min-h-svh max-w-full overflow-x-clip bg-bg text-fg">
       <Aurora />
       <header className="relative z-10 page-x pt-4">
         <Wordmark />

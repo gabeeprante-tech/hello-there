@@ -459,6 +459,41 @@ export async function fetchTokenBalance(): Promise<number> {
   return balance ?? 0;
 }
 
+export const TOKEN_TIERS = [250, 800, 2200] as const;
+
+/** Capacity is the credited total, or the matching plan ceiling when the ledger is empty. */
+export function tokenCapacity(balance: number, credited: number): number {
+  const safeBalance = Math.max(0, balance);
+  const safeCredit = Math.max(0, credited);
+  if (safeCredit > 0) return Math.max(safeBalance, safeCredit);
+  if (safeBalance <= 0) return TOKEN_TIERS[0];
+  return TOKEN_TIERS.find((ceiling) => ceiling >= safeBalance) ?? safeBalance;
+}
+
+export function tokenFillRatio(balance: number, capacity: number): number {
+  if (balance <= 0 || capacity <= 0) return 0;
+  return Math.max(0, Math.min(1, balance / capacity));
+}
+
+export function tokenRingTone(ratio: number, balance: number): "ok" | "low" | "empty" {
+  if (balance <= 0 || ratio <= 0) return "empty";
+  if (ratio <= 0.25) return "low";
+  return "ok";
+}
+
+export async function fetchTokenCreditTotal(): Promise<number> {
+  const { data, error } = await supabase
+    .from("token_ledger")
+    .select("delta")
+    .gt("delta", 0)
+    .limit(500);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { delta?: unknown }[]).reduce((sum, row) => {
+    const delta = num(row.delta);
+    return sum + (delta && delta > 0 ? delta : 0);
+  }, 0);
+}
+
 export async function fetchTokenLedger(): Promise<TokenMove[]> {
   const { data, error } = await supabase
     .from("token_ledger")

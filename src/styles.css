@@ -218,6 +218,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
     overflow-x: clip;
+    max-width: 100%;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -230,6 +231,16 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
+    max-width: 100%;
+  }
+
+  /* iOS Safari zooms the page when a focused field is under 16px. */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
 
   ::selection {
@@ -1124,7 +1135,7 @@
   }
 }
 
-.page-shell { position: relative; }
+.page-shell { position: relative; max-width: 100%; }
 .page-shell { overflow-x: clip; }
 .page-mesh {
   position: fixed;

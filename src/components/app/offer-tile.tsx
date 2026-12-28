@@ -56,7 +56,7 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
   return (
     <article
       className={cn(
-        "offer-tile flex flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-card",
+        "offer-tile flex min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-card",
         fresh && "offer-tile-fresh",
       )}
     >

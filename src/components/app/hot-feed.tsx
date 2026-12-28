@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { OfferTile } from "@/components/app/offer-tile";
+import { SheetClose } from "@/components/app/sheet-close";
 import { hotToTile, isVerifiedPrice, type HotOffer, type TileOffer } from "@/lib/minely";
 import { normalize } from "@/lib/offers";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,15 @@ export function HotFeed({
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [media, setMedia] = useState<MediaKey>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFiltersOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [filtersOpen]);
   const activeFilters =
     (niche ? 1 : 0) + (verifiedOnly ? 1 : 0) + (media !== "all" ? 1 : 0) + (sort !== "hot" ? 1 : 0);
 
@@ -101,18 +111,18 @@ export function HotFeed({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar ofertas"
-              className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
+              className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
           <button
             type="button"
-            className="relative h-11 shrink-0 rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-surface-1 px-3 text-sm text-fg"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen(true)}
           >
             Filtros
             {activeFilters > 0 && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] text-on-accent">
+              <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] text-on-accent">
                 {activeFilters}
               </span>
             )}
@@ -121,35 +131,38 @@ export function HotFeed({
       </div>
 
       {filtersOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setFiltersOpen(false)}>
+        <div className="fixed inset-0 z-40 md:hidden">
+          <button
+            type="button"
+            aria-label="Fechar janela"
+            data-backdrop="true"
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setFiltersOpen(false)}
+          />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Filtros"
-            className="absolute inset-x-0 bottom-0 max-h-[80svh] overflow-y-auto rounded-t-2xl border-t border-hairline bg-bg px-4 py-4"
+            className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl border-t border-hairline bg-bg"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-4">
               <h2 className="text-lg font-semibold text-fg">Filtros</h2>
-              <button
-                type="button"
-                className="h-10 rounded-full px-3 text-sm text-fg-secondary"
-                onClick={() => setFiltersOpen(false)}
-              >
-                Fechar
-              </button>
+              <SheetClose onClose={() => setFiltersOpen(false)} />
             </div>
-            <FilterFields
-              sort={sort}
-              niche={niche}
-              niches={niches}
-              verifiedOnly={verifiedOnly}
-              media={media}
-              onSort={setSort}
-              onNiche={setNiche}
-              onVerified={() => setVerifiedOnly((value) => !value)}
-              onMedia={setMedia}
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <FilterFields
+                sort={sort}
+                niche={niche}
+                niches={niches}
+                verifiedOnly={verifiedOnly}
+                media={media}
+                onSort={setSort}
+                onNiche={setNiche}
+                onVerified={() => setVerifiedOnly((value) => !value)}
+                onMedia={setMedia}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -162,7 +175,7 @@ export function HotFeed({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Oferta, anunciante, texto ou nicho"
-              className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
+              className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
           <label className="block lg:w-56">
@@ -170,7 +183,7 @@ export function HotFeed({
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortKey)}
-              className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg focus:border-accent/60 focus:outline-none"
+              className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
             >
               {SORTS.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -202,7 +215,7 @@ export function HotFeed({
         </p>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-6 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((offer) => (
           <OfferTile key={offer.page_id} offer={offer} />
         ))}
@@ -242,7 +255,7 @@ function FilterFields({
           <select
             value={sort}
             onChange={(event) => onSort(event.target.value as SortKey)}
-            className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg focus:border-accent/60 focus:outline-none"
+            className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
           >
             {SORTS.map((item) => (
               <option key={item.id} value={item.id}>

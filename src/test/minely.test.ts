@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { applyEventCounters, hotToTile, liveOfferFromRow, monthsRunningLabel } from "@/lib/minely";
+import {
+  applyEventCounters,
+  hotToTile,
+  liveOfferFromRow,
+  monthsRunningLabel,
+  tokenCapacity,
+  tokenFillRatio,
+  tokenRingTone,
+} from "@/lib/minely";
 
 describe("live offers", () => {
   it("reads a provisional offer from the job payload", () => {
@@ -79,6 +87,17 @@ describe("creative fields", () => {
     expect(tile.page_avatar_url).toBe("https://cdn.example.com/avatar.jpg");
     expect(tile.cta_text).toBe("Saiba mais");
     expect(tile.sample_creatives).toHaveLength(1);
+  });
+});
+
+describe("token ring", () => {
+  it("fills from the credited total and empties at zero", () => {
+    expect(tokenCapacity(400, 500)).toBe(500);
+    expect(tokenFillRatio(400, 500)).toBeCloseTo(0.8);
+    expect(tokenFillRatio(0, 500)).toBe(0);
+    expect(tokenRingTone(0.8, 400)).toBe("ok");
+    expect(tokenRingTone(0.2, 40)).toBe("low");
+    expect(tokenRingTone(0, 0)).toBe("empty");
   });
 });
 
