@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { SheetClose } from "@/components/app/sheet-close";
+import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { formatDateBR, formatInt } from "@/lib/offers";
 import {
   formatMoney,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/minely";
 
 export function OfferDrawer({ offer, onClose }: { offer: TileOffer; onClose: () => void }) {
+  useScrollLock(true);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();

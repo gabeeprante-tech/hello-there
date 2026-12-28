@@ -2,13 +2,20 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { SheetClose } from "@/components/app/sheet-close";
+import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { formatInt } from "@/lib/offers";
-import { fetchTokenLedger, SEARCH_COST_FALLBACK, type TokenMove } from "@/lib/minely";
+import {
+  fetchTokenLedger,
+  ledgerKindLabel,
+  SEARCH_COST_FALLBACK,
+  tokenFillRatio,
+  type TokenMove,
+} from "@/lib/minely";
 
 const PLANS = [
-  { id: "starter", name: "Starter", price: "R$ 79/mês", tokens: 250, popular: false },
-  { id: "pro", name: "Pro", price: "R$ 199/mês", tokens: 800, popular: true },
-  { id: "escala", name: "Escala", price: "R$ 499/mês", tokens: 2200, popular: false },
+  { id: "starter", name: "Starter", price: "R$ 79/mês", tokens: 250 },
+  { id: "pro", name: "Pro", price: "R$ 199/mês", tokens: 800 },
+  { id: "escala", name: "Escala", price: "R$ 499/mês", tokens: 2200 },
 ] as const;
 
 function when(value: string | null): string {
@@ -23,25 +30,14 @@ function when(value: string | null): string {
   }).format(date);
 }
 
-function kindLabel(kind: string | null): string {
-  const labels: Record<string, string> = {
-    grant: "Crédito",
-    purchase: "Compra",
-    search: "Busca",
-    reserve: "Reserva",
-    refund: "Devolução",
-    charge: "Cobrança",
-  };
-  if (!kind) return "Movimentação";
-  return labels[kind] ?? kind;
-}
-
 export function TokensModal({
   balance,
+  capacity,
   cost,
   onClose,
 }: {
   balance: number;
+  capacity: number;
   cost: number;
   onClose: () => void;
 }) {
@@ -52,7 +48,8 @@ export function TokensModal({
   });
   const searchCost = cost > 0 ? cost : SEARCH_COST_FALLBACK;
   const searches = Math.floor(balance / searchCost);
-  const meter = Math.max(0, Math.min(100, (balance / searchCost) * 100));
+  const meter = Math.round(tokenFillRatio(balance, capacity) * 100);
+  useScrollLock(true);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -111,28 +108,17 @@ export function TokensModal({
               {PLANS.map((plan) => (
                 <article
                   key={plan.id}
-                  className={
-                    plan.popular
-                      ? "rounded-xl border border-accent bg-surface-1 p-4"
-                      : "rounded-xl border border-hairline bg-surface-1 p-4"
-                  }
+                  className="rounded-xl border border-hairline bg-surface-1 p-4"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-fg">{plan.name}</p>
-                      <p className="mt-1 text-sm text-fg-secondary">
-                        {plan.price} · {formatInt(plan.tokens)} tokens
-                      </p>
-                    </div>
-                    {plan.popular && (
-                      <span className="rounded-full bg-accent px-2 py-1 text-xs text-on-accent">
-                        Mais popular
-                      </span>
-                    )}
+                  <div>
+                    <p className="font-semibold text-fg">{plan.name}</p>
+                    <p className="mt-1 text-sm text-fg-secondary">
+                      {plan.price} · {formatInt(plan.tokens)} tokens
+                    </p>
                   </div>
                   <button
                     type="button"
-                    className="mt-3 h-10 w-full rounded-full border border-hairline text-sm text-fg hover:bg-surface-2"
+                    className="mt-3 h-10 w-full rounded-lg border border-hairline text-sm text-fg hover:bg-surface-2"
                     onClick={() =>
                       setNotice(
                         "Pagamento via Pix e cartão em breve — fale conosco para liberar créditos de teste",
@@ -153,11 +139,24 @@ export function TokensModal({
 
           <section className="mt-5">
             <h3 className="text-base font-semibold text-fg">Movimentações recentes</h3>
-            {ledger.isLoading && <p className="mt-3 text-sm text-fg-secondary">Carregando…</p>}
+            {ledger.isLoading && (
+              <div className="mt-3 grid gap-2" aria-hidden="true">
+                <div className="h-12 animate-pulse rounded-lg bg-surface-2" />
+                <div className="h-12 animate-pulse rounded-lg bg-surface-2" />
+                <div className="h-12 animate-pulse rounded-lg bg-surface-2" />
+              </div>
+            )}
             {ledger.isError && (
-              <p className="mt-3 text-sm text-fg-secondary">
-                Ainda não há movimentações para mostrar.
-              </p>
+              <div className="mt-3 rounded-lg border border-hairline bg-surface-1 px-3 py-3">
+                <p className="text-sm text-warning">Não foi possível carregar as movimentações.</p>
+                <button
+                  type="button"
+                  className="mt-2 h-10 rounded-lg border border-hairline px-3 text-sm text-fg"
+                  onClick={() => void ledger.refetch()}
+                >
+                  Tentar de novo
+                </button>
+              </div>
             )}
             {ledger.isSuccess && ledger.data.length === 0 && (
               <p className="mt-3 text-sm text-fg-secondary">Nenhuma movimentação ainda.</p>
@@ -181,7 +180,7 @@ function LedgerRow({ move }: { move: TokenMove }) {
   return (
     <li className="flex items-start justify-between gap-3 rounded-lg bg-surface-1 px-3 py-2">
       <div className="min-w-0">
-        <p className="truncate text-sm text-fg">{move.note?.trim() || kindLabel(move.kind)}</p>
+        <p className="truncate text-sm text-fg">{ledgerKindLabel(move.kind)}</p>
         <p className="text-xs text-fg-muted">{when(move.created_at)}</p>
       </div>
       <span

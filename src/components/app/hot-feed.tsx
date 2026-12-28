@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { OfferTile } from "@/components/app/offer-tile";
 import { SheetClose } from "@/components/app/sheet-close";
+import { primaryClass } from "@/components/product/ui";
+import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { hotToTile, isVerifiedPrice, type HotOffer, type TileOffer } from "@/lib/minely";
 import { normalize } from "@/lib/offers";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,7 @@ export function HotFeed({
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [media, setMedia] = useState<MediaKey>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  useScrollLock(filtersOpen);
 
   useEffect(() => {
     if (!filtersOpen) return;
@@ -110,13 +113,13 @@ export function HotFeed({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar ofertas"
-              className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
+              placeholder="Filtrar ofertas"
+              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
           <button
             type="button"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-surface-1 px-3 text-sm text-fg"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-3 text-sm text-fg"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen(true)}
           >
@@ -174,8 +177,8 @@ export function HotFeed({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Oferta, anunciante, texto ou nicho"
-              className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
+              placeholder="Filtrar ofertas"
+              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none md:text-sm"
             />
           </label>
           <label className="block lg:w-56">
@@ -183,7 +186,7 @@ export function HotFeed({
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortKey)}
-              className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
+              className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
             >
               {SORTS.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -207,12 +210,36 @@ export function HotFeed({
         />
       </div>
 
-      {loading && <p className="mt-8 text-sm text-fg-secondary">Carregando ofertas quentes…</p>}
+      {loading && (
+        <div
+          className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+          aria-hidden="true"
+        >
+          <div className="h-80 animate-pulse rounded-xl bg-surface-2" />
+          <div className="h-80 animate-pulse rounded-xl bg-surface-2" />
+          <div className="hidden h-80 animate-pulse rounded-xl bg-surface-2 md:block" />
+        </div>
+      )}
       {error && <p className="mt-8 text-sm text-warning">{error}</p>}
       {!loading && !error && visible.length === 0 && (
-        <p className="mt-8 text-base text-fg-secondary">
-          Nenhuma oferta quente com esse filtro. Tente outro nicho ou faça uma busca.
-        </p>
+        <div className="mt-8 rounded-xl border border-hairline bg-surface-1 px-5 py-8">
+          <p className="text-base text-fg-secondary">
+            Nenhuma oferta quente com esse filtro. Tente outro nicho ou faça uma busca.
+          </p>
+          <button
+            type="button"
+            className={`${primaryClass} mt-5`}
+            onClick={() => {
+              setQuery("");
+              setNiche(null);
+              setVerifiedOnly(false);
+              setMedia("all");
+              setSort("hot");
+            }}
+          >
+            Limpar filtros
+          </button>
+        </div>
       )}
 
       <div className="mt-6 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -255,7 +282,7 @@ function FilterFields({
           <select
             value={sort}
             onChange={(event) => onSort(event.target.value as SortKey)}
-            className="h-11 w-full min-w-0 max-w-full rounded-full border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
+            className="h-11 w-full min-w-0 max-w-full rounded-lg border border-hairline bg-surface-1 px-4 text-base text-fg focus:border-accent/60 focus:outline-none md:text-sm"
           >
             {SORTS.map((item) => (
               <option key={item.id} value={item.id}>

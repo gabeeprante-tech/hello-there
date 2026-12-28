@@ -27,7 +27,7 @@ export function authCallbackMessage(raw: string): string {
     return "Esse link expirou. Entre ou crie a conta de novo.";
   }
   if (text.includes("access_denied") || text.includes("access denied")) {
-    return "O link não abriu nesta página. Entre com o Google ou com seu e-mail.";
+    return "O link não abriu nesta página. Entre com seu e-mail.";
   }
   return "Não foi possível confirmar o e-mail. Tente de novo.";
 }

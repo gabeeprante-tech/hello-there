@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 
 import { BRAND_NAME } from "@/config/brand";
+import { supabase } from "@/integrations/supabase/client";
+import { signedInHome } from "@/lib/session-home";
 import { cn } from "@/lib/utils";
 
 export const primaryClass =
@@ -41,9 +44,25 @@ export function Mark({ className }: { className?: string }) {
 }
 
 export function Wordmark({ className }: { className?: string }) {
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (alive) setSignedIn(Boolean(data.session));
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session));
+    });
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
   return (
     <Link
-      to="/"
+      to={signedInHome(signedIn)}
       className={cn(
         "inline-flex h-11 items-center gap-2 text-[15px] font-medium tracking-[-0.03em] text-fg",
         className,

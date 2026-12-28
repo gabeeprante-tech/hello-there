@@ -1,0 +1,160 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { AccountMenu } from "@/components/app/account-menu";
+import { SearchBox } from "@/components/app/app-screen";
+import { HotFeed } from "@/components/app/hot-feed";
+import { OfferTile } from "@/components/app/offer-tile";
+import { TokenRingButton } from "@/components/app/token-ring";
+import { authCallbackMessage } from "@/lib/auth-callback";
+import { passwordLongEnough, passwordsMatch, recoveryRedirectUrl } from "@/lib/auth-form";
+import { friendlyJobError, ledgerKindLabel, tileFromSources } from "@/lib/minely";
+import { signedInHome } from "@/lib/session-home";
+
+describe("session home", () => {
+  it("sends a signed-in visitor to the app and a signed-out visitor to the landing page", () => {
+    expect(signedInHome(true)).toBe("/app");
+    expect(signedInHome(false)).toBe("/");
+  });
+});
+
+describe("auth form rules", () => {
+  it("requires six characters and a matching confirmation", () => {
+    expect(passwordLongEnough("12345")).toBe(false);
+    expect(passwordLongEnough("123456")).toBe(true);
+    expect(passwordsMatch("secret1", "secret1")).toBe(true);
+    expect(passwordsMatch("secret1", "secret2")).toBe(false);
+  });
+
+  it("sends password recovery back to /auth on this origin", () => {
+    expect(recoveryRedirectUrl("https://minely.example")).toBe(
+      "https://minely.example/auth?mode=recovery",
+    );
+  });
+
+  it("does not mention Google when a confirmation link fails", () => {
+    expect(authCallbackMessage("access_denied")).not.toMatch(/google/i);
+    expect(authCallbackMessage("access_denied")).toContain("e-mail");
+  });
+});
+
+describe("ledger labels", () => {
+  it("translates every stored reason", () => {
+    expect(ledgerKindLabel("plan_grant")).toBe("Crédito de plano");
+    expect(ledgerKindLabel("welcome_grant")).toBe("Bônus de boas-vindas");
+    expect(ledgerKindLabel("topup")).toBe("Recarga de tokens");
+    expect(ledgerKindLabel("adjust")).toBe("Ajuste de saldo");
+    expect(ledgerKindLabel("grant")).toBe("Crédito");
+    expect(ledgerKindLabel("purchase")).toBe("Compra");
+    expect(ledgerKindLabel("search")).toBe("Busca");
+    expect(ledgerKindLabel("reserve")).toBe("Reserva de busca");
+    expect(ledgerKindLabel("refund")).toBe("Estorno");
+    expect(ledgerKindLabel("charge")).toBe("Cobrança");
+    expect(ledgerKindLabel("weird_raw_reason")).toBe("Movimentação");
+  });
+});
+
+describe("friendly job errors", () => {
+  it("hides raw English backend text", () => {
+    expect(friendlyJobError("upstream timeout while scraping")).toBe(
+      "A busca demorou demais. Tente de novo.",
+    );
+    expect(friendlyJobError("TypeError: fetch failed")).toBe(
+      "A busca não terminou. Tente de novo.",
+    );
+  });
+});
+
+describe("account menu", () => {
+  it("keeps sign out behind the account button", () => {
+    const onPlans = vi.fn();
+    const onSignOut = vi.fn();
+    render(<AccountMenu email="ana@minely.test" onPlans={onPlans} onSignOut={onSignOut} />);
+    expect(screen.queryByRole("menuitem", { name: "Sair" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Conta" }));
+    expect(screen.getByText("ana@minely.test")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Tokens e Planos" }));
+    expect(onPlans).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Conta" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sair" }));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("low balance search", () => {
+  it("offers plans instead of a dead search button", () => {
+    const onNeedTokens = vi.fn();
+    render(
+      <SearchBox
+        idea="velas"
+        cost={100}
+        balance={0}
+        balanceReady
+        canAfford={false}
+        starting={false}
+        error={null}
+        onIdea={() => {}}
+        onLaunch={() => {}}
+        onNeedTokens={onNeedTokens}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Buscar agora" })).not.toBeInTheDocument();
+    expect(screen.getByText(/esta busca custa 100 tokens/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar tokens" }));
+    expect(onNeedTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not claim the balance is empty while it is still loading", () => {
+    render(
+      <SearchBox
+        idea="velas"
+        cost={100}
+        balance={0}
+        balanceReady={false}
+        canAfford={false}
+        starting={false}
+        error={null}
+        onIdea={() => {}}
+        onLaunch={() => {}}
+        onNeedTokens={() => {}}
+      />,
+    );
+    expect(screen.getByText("Carregando saldo…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Adicionar tokens" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buscar agora" })).toBeDisabled();
+  });
+});
+
+describe("token ring loading", () => {
+  it("shows a loading ring without a zero balance", () => {
+    render(<TokenRingButton balance={0} capacity={250} loading onClick={() => {}} />);
+    expect(
+      screen.getByRole("button", { name: "Carregando saldo. Abrir Tokens e Planos" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+});
+
+describe("offer card", () => {
+  it("opens the drawer when the card is tapped", () => {
+    render(
+      <OfferTile
+        offer={tileFromSources(
+          {},
+          { offer_name: "Curso de velas", advertiser: "Ateliê Norte" },
+          "page-tap",
+        )}
+      />,
+    );
+    fireEvent.click(screen.getByText("Ateliê Norte"));
+    expect(screen.getByRole("dialog", { name: "Curso de velas" })).toBeInTheDocument();
+  });
+});
+
+describe("empty feed", () => {
+  it("lets the visitor clear filters", () => {
+    render(<HotFeed offers={[]} loading={false} error={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+  });
+});

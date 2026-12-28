@@ -56,9 +56,10 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
   return (
     <article
       className={cn(
-        "offer-tile flex min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-card",
+        "offer-tile flex min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-card",
         fresh && "offer-tile-fresh",
       )}
+      onClick={() => setOpen(true)}
     >
       <header className="flex items-start gap-3 px-4 pb-3 pt-4">
         <Avatar name={offer.advertiser} src={offer.page_avatar_url} />
@@ -109,7 +110,10 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
             <button
               type="button"
               className="mt-1 text-sm font-medium text-fg"
-              onClick={() => setExpanded((value) => !value)}
+              onClick={(event) => {
+                event.stopPropagation();
+                setExpanded((value) => !value);
+              }}
             >
               {expanded ? "Ver menos" : "Ver mais"}
             </button>
@@ -122,7 +126,10 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
           <button
             type="button"
             className="relative block w-full"
-            onClick={() => setOpen(true)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(true);
+            }}
             aria-label="Abrir detalhes do criativo"
           >
             {!loaded[slide] && <span className="absolute inset-0 animate-pulse bg-surface-2" />}
@@ -134,16 +141,10 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
               onError={() => setFailed((prev) => ({ ...prev, [slide]: true }))}
             />
             {media === "video" && (
-              <>
-                <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2 py-1 text-xs text-white">
-                  Vídeo
-                </span>
-                <span className="absolute inset-0 grid place-items-center">
-                  <span className="grid size-14 place-items-center rounded-full bg-white/85 text-black shadow-card">
-                    ▶
-                  </span>
-                </span>
-              </>
+              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-black/75 px-2 py-1 text-xs text-white">
+                <span aria-hidden="true">▶</span>
+                Vídeo
+              </span>
             )}
           </button>
         ) : (
@@ -155,8 +156,11 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
             <button
               type="button"
               aria-label="Criativo anterior"
-              className="grid size-8 place-items-center rounded-full bg-black/65 text-white"
-              onClick={() => step(-1)}
+              className="grid min-h-10 min-w-10 place-items-center rounded-full bg-black/65 text-white"
+              onClick={(event) => {
+                event.stopPropagation();
+                step(-1);
+              }}
             >
               ‹
             </button>
@@ -166,19 +170,29 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
                   key={`${item.thumb_url ?? "slide"}-${index}`}
                   type="button"
                   aria-label={`Criativo ${index + 1}`}
-                  className={cn(
-                    "size-2 rounded-full",
-                    index === slide ? "bg-white" : "bg-white/40",
-                  )}
-                  onClick={() => setSlide(index)}
-                />
+                  className="grid min-h-10 min-w-10 place-items-center"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSlide(index);
+                  }}
+                >
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      index === slide ? "bg-white" : "bg-white/40",
+                    )}
+                  />
+                </button>
               ))}
             </div>
             <button
               type="button"
               aria-label="Próximo criativo"
-              className="grid size-8 place-items-center rounded-full bg-black/65 text-white"
-              onClick={() => step(1)}
+              className="grid min-h-10 min-w-10 place-items-center rounded-full bg-black/65 text-white"
+              onClick={(event) => {
+                event.stopPropagation();
+                step(1);
+              }}
             >
               ›
             </button>
@@ -213,51 +227,32 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
             </span>
           )}
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {adUrl ? (
-            <a
-              href={adUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-accent text-sm font-medium text-on-accent"
-            >
-              Ver anúncio
-            </a>
-          ) : (
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-surface-3 text-sm text-fg"
-              onClick={() => setOpen(true)}
-            >
-              Ver detalhes
-            </button>
-          )}
-          {offer.landing_url ? (
-            <a
-              href={offer.landing_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center justify-center rounded-full border border-hairline text-sm text-fg"
-            >
-              Página de vendas
-            </a>
-          ) : (
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center rounded-full border border-hairline text-sm text-fg-secondary"
-              onClick={() => setOpen(true)}
-            >
-              Detalhes
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          className="mt-2 w-full text-center text-sm text-fg-secondary hover:text-fg"
-          onClick={() => setOpen(true)}
-        >
-          Ver ficha completa
-        </button>
+        {(adUrl || offer.landing_url) && (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {adUrl && (
+              <a
+                href={adUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-accent text-sm font-medium text-on-accent"
+                onClick={(event) => event.stopPropagation()}
+              >
+                Ver anúncio
+              </a>
+            )}
+            {offer.landing_url && (
+              <a
+                href={offer.landing_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline text-sm text-fg"
+                onClick={(event) => event.stopPropagation()}
+              >
+                Página de vendas
+              </a>
+            )}
+          </div>
+        )}
       </footer>
 
       {open && <OfferDrawer offer={offer} onClose={() => setOpen(false)} />}
@@ -305,7 +300,8 @@ function FallbackStage({ offer, adUrl }: { offer: TileOffer; adUrl: string | nul
           href={adUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-white px-4 text-sm font-medium text-black"
+          className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-white px-4 text-sm font-medium text-black"
+          onClick={(event) => event.stopPropagation()}
         >
           Abrir criativo na Biblioteca
         </a>

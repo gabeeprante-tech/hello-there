@@ -9,12 +9,23 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "../config/brand";
 import { supabase } from "../integrations/supabase/client";
+import { sessionQuery } from "../lib/queries";
+import { signedInHome } from "../lib/session-home";
+
+function HomeLink({ className, children }: { className: string; children: string }) {
+  const session = useQuery(sessionQuery);
+  return (
+    <Link to={signedInHome(Boolean(session.data))} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 function NotFoundComponent() {
   return (
@@ -24,12 +35,9 @@ function NotFoundComponent() {
         <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
         <p className="mt-2 text-sm text-muted-foreground">Esse endereço não existe.</p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+          <HomeLink className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
             Voltar ao início
-          </Link>
+          </HomeLink>
         </div>
       </div>
     </div>
@@ -62,12 +70,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Tentar de novo
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <HomeLink className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
             Ir para o início
-          </a>
+          </HomeLink>
         </div>
       </div>
     </div>

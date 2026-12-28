@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { AccountMenu } from "@/components/app/account-menu";
 import { HotFeed } from "@/components/app/hot-feed";
 import { TokenRingButton } from "@/components/app/token-ring";
 import { TokensModal } from "@/components/app/tokens-modal";
@@ -144,9 +145,10 @@ export function AppScreen({
   }
 
   const cost = pricingQuery.data?.tokensPerSearch ?? SEARCH_COST_FALLBACK;
+  const balanceReady = balanceQuery.isFetched;
   const balance = balanceQuery.data ?? 0;
   const capacity = tokenCapacity(balance, creditQuery.data ?? 0);
-  const canAfford = balance >= cost;
+  const canAfford = balanceReady && balance >= cost;
 
   if (!session.isFetched || !signedIn) {
     return (
@@ -167,15 +169,14 @@ export function AppScreen({
             <TokenRingButton
               balance={balance}
               capacity={capacity}
+              loading={!balanceReady}
               onClick={() => setTokensOpen(true)}
             />
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="h-10 shrink-0 rounded-full px-2 hover:bg-surface-2 sm:px-3"
-            >
-              Sair
-            </button>
+            <AccountMenu
+              email={session.data ?? null}
+              onPlans={() => setTokensOpen(true)}
+              onSignOut={() => void signOut()}
+            />
           </div>
         </div>
         <nav
@@ -186,7 +187,7 @@ export function AppScreen({
             Ofertas quentes
           </NavButton>
           <NavButton current={view === "busca"} onClick={() => go("busca", jobId ?? activeJob?.id)}>
-            Buscar
+            Nova busca
           </NavButton>
           <NavButton current={view === "historico"} onClick={() => go("historico")}>
             Minhas buscas
@@ -203,7 +204,9 @@ export function AppScreen({
           >
             <span>
               <span className="block text-sm text-fg">Busca em andamento: {activeJob.idea}</span>
-              <span className="text-sm text-fg-muted">Te avisaremos quando ficar pronto</span>
+              <span className="text-sm text-fg-muted">
+                Você pode navegar normalmente — os resultados aparecem aqui assim que prontos
+              </span>
             </span>
             <span className="type-num text-sm text-accent">
               {formatInt(activeJob.percent ?? 0)}%
@@ -233,6 +236,7 @@ export function AppScreen({
               searchesQuery.error instanceof Error ? "Não foi possível carregar suas buscas." : null
             }
             onOpen={(id) => go("busca", id)}
+            onStart={() => go("busca")}
           />
         )}
 
@@ -242,14 +246,21 @@ export function AppScreen({
               idea={idea}
               cost={cost}
               balance={balance}
+              balanceReady={balanceReady}
               canAfford={canAfford}
               starting={starting}
               error={startError}
               onIdea={setIdea}
               onLaunch={() => void launch()}
+              onNeedTokens={() => setTokensOpen(true)}
             />
             {openJob ? (
-              <Ronda job={openJob} onBrowse={() => go("feed")} onChanged={refreshJob} />
+              <Ronda
+                job={openJob}
+                onBrowse={() => go("feed")}
+                onRetry={() => go("busca")}
+                onChanged={refreshJob}
+              />
             ) : jobId && searchesQuery.isFetched ? (
               <MissingJob jobId={jobId} searches={searches} onOpen={(id) => go("busca", id)} />
             ) : (
@@ -262,7 +273,12 @@ export function AppScreen({
         )}
       </main>
       {tokensOpen && (
-        <TokensModal balance={balance} cost={cost} onClose={() => setTokensOpen(false)} />
+        <TokensModal
+          balance={balance}
+          capacity={capacity}
+          cost={cost}
+          onClose={() => setTokensOpen(false)}
+        />
       )}
     </div>
   );
@@ -281,8 +297,9 @@ function NavButton({
     <button
       type="button"
       onClick={onClick}
+      aria-current={current ? "page" : undefined}
       className={cn(
-        "h-10 shrink-0 rounded-full px-3 text-sm md:px-4",
+        "h-10 shrink-0 rounded-lg px-3 text-sm md:px-4",
         current ? "bg-surface-3 text-fg" : "text-fg-secondary hover:bg-surface-2",
       )}
     >
@@ -291,30 +308,39 @@ function NavButton({
   );
 }
 
-function SearchBox({
+export function SearchBox({
   idea,
   cost,
   balance,
+  balanceReady,
   canAfford,
   starting,
   error,
   onIdea,
   onLaunch,
+  onNeedTokens,
 }: {
   idea: string;
   cost: number;
   balance: number;
+  balanceReady: boolean;
   canAfford: boolean;
   starting: boolean;
   error: string | null;
   onIdea: (value: string) => void;
   onLaunch: () => void;
+  onNeedTokens: () => void;
 }) {
+  const lowBalance = balanceReady && !canAfford;
   return (
     <form
       className="rounded-xl border border-hairline bg-surface-1 p-4 shadow-card md:p-5"
       onSubmit={(event) => {
         event.preventDefault();
+        if (lowBalance) {
+          onNeedTokens();
+          return;
+        }
         onLaunch();
       }}
     >
@@ -327,21 +353,34 @@ function SearchBox({
           value={idea}
           onChange={(event) => onIdea(event.target.value)}
           placeholder="Ex.: curso de confeitaria"
-          className="h-12 min-w-0 flex-1 rounded-full border border-hairline bg-bg px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
+          className="h-12 min-w-0 flex-1 rounded-lg border border-hairline bg-bg px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
         />
-        <button
-          type="submit"
-          className={primaryClass}
-          disabled={starting || !idea.trim() || !canAfford}
-        >
-          {starting ? "Iniciando…" : "Buscar agora"}
-        </button>
+        {lowBalance ? (
+          <button type="button" className={primaryClass} onClick={onNeedTokens}>
+            Adicionar tokens
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className={primaryClass}
+            disabled={starting || !idea.trim() || !balanceReady}
+          >
+            {starting ? "Iniciando…" : "Buscar agora"}
+          </button>
+        )}
       </div>
       <p className="mt-3 text-sm text-fg-secondary">
-        Saldo: {formatInt(balance)} tokens · esta busca custa ${formatInt(cost)}
+        {balanceReady
+          ? `Saldo: ${formatInt(balance)} tokens · esta busca custa ${formatInt(cost)} tokens`
+          : "Carregando saldo…"}
       </p>
-      {!canAfford && (
-        <p className="mt-2 text-sm text-warning">Saldo insuficiente para uma nova busca.</p>
+      {lowBalance && (
+        <p className="mt-2 text-sm text-fg-secondary">
+          Seu saldo não cobre esta busca.{" "}
+          <button type="button" className="text-fg underline" onClick={onNeedTokens}>
+            Ver planos
+          </button>
+        </p>
       )}
       {error && <p className="mt-2 text-sm text-warning">{error}</p>}
     </form>

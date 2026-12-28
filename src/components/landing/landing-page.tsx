@@ -424,7 +424,7 @@ function RealResults({
               ))}
             </div>
             <div className="absolute inset-0 flex items-center justify-center">
-              <Link to="/auth" className={cn(primaryClass, "cta-shine")}>
+              <Link to="/auth" className={primaryClass}>
                 <Lock className="size-4" />
                 Ver lista completa
               </Link>
@@ -437,42 +437,16 @@ function RealResults({
 }
 
 function Pricing() {
-  const [email, setEmail] = useState("");
-  const [done, setDone] = useState(false);
-
   return (
     <section id="precos" className="section-y reveal page-x">
       <div className="mx-auto max-w-[480px] rounded-xl border border-hairline bg-surface-1 px-6 py-12 text-center shadow-card md:px-10 md:py-16">
-        <h2 className="type-h2">Em breve</h2>
-        <p className="mt-4 text-base text-fg-secondary">Entre na lista de espera.</p>
-        {done ? (
-          <p className="mt-8 text-base text-fg">Anotado. Te avisamos quando abrir.</p>
-        ) : (
-          <form
-            className="mt-8 flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (email.trim()) setDone(true);
-            }}
-          >
-            <label className="sr-only" htmlFor="waitlist-email">
-              E-mail
-            </label>
-            <input
-              id="waitlist-email"
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="seu@email.com"
-              autoComplete="email"
-              className="h-12 w-full rounded-full border border-hairline bg-bg px-4 text-base text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
-            />
-            <button type="submit" className={cn(primaryClass, "cta-shine")}>
-              Entre na lista de espera
-            </button>
-          </form>
-        )}
+        <h2 className="type-h2">Comece agora</h2>
+        <p className="mt-4 text-base text-fg-secondary">
+          Crie a conta e veja as ofertas quentes. Os 100 tokens de boas-vindas já entram no saldo.
+        </p>
+        <Link to="/auth" search={{ modo: "criar" }} className={`${primaryClass} mt-8`}>
+          Criar conta grátis — 100 tokens inclusos
+        </Link>
       </div>
     </section>
   );
@@ -540,8 +514,8 @@ function FinalCta() {
       <Aurora size="sm" />
       <div className="relative mx-auto max-w-[760px] text-center">
         <h2 className="type-h2">Pare de adivinhar. Veja o que já está vendendo.</h2>
-        <Link to="/auth" search={{ modo: "criar" }} className={cn(primaryClass, "cta-shine mt-10")}>
-          Criar conta grátis
+        <Link to="/auth" search={{ modo: "criar" }} className={`${primaryClass} mt-10`}>
+          Criar conta grátis — 100 tokens inclusos
         </Link>
       </div>
     </section>

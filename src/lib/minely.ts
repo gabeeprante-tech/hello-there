@@ -423,6 +423,26 @@ export function statusLabel(status: string | null | undefined): string {
   return (status && labels[status]) || "Sem status";
 }
 
+/** Turns a raw job or network error into a short Portuguese sentence. */
+export function friendlyJobError(raw: string | null | undefined): string {
+  const text = (raw ?? "").trim();
+  if (!text) return "A busca não terminou. Tente de novo.";
+  const lower = text.toLowerCase();
+  if (lower.includes("cancel")) return "A busca foi cancelada.";
+  if (
+    lower.includes("timeout") ||
+    lower.includes("timed out") ||
+    lower.includes("tempo esgotado")
+  ) {
+    return "A busca demorou demais. Tente de novo.";
+  }
+  if (lower.includes("insufficient") || lower.includes("saldo")) {
+    return "Saldo insuficiente para esta busca.";
+  }
+  if (/\b(não|busca|saldo|oferta|tente|falhou|cancelad)/i.test(text)) return text;
+  return "A busca não terminou. Tente de novo.";
+}
+
 export function searchErrorMessage(message: string): string {
   const textValue = message.toLowerCase();
   if (textValue.includes("token") || textValue.includes("balance") || textValue.includes("saldo")) {
@@ -468,6 +488,23 @@ export function tokenCapacity(balance: number, credited: number): number {
   if (safeCredit > 0) return Math.max(safeBalance, safeCredit);
   if (safeBalance <= 0) return TOKEN_TIERS[0];
   return TOKEN_TIERS.find((ceiling) => ceiling >= safeBalance) ?? safeBalance;
+}
+
+export function ledgerKindLabel(kind: string | null): string {
+  const labels: Record<string, string> = {
+    plan_grant: "Crédito de plano",
+    welcome_grant: "Bônus de boas-vindas",
+    topup: "Recarga de tokens",
+    adjust: "Ajuste de saldo",
+    grant: "Crédito",
+    purchase: "Compra",
+    search: "Busca",
+    reserve: "Reserva de busca",
+    refund: "Estorno",
+    charge: "Cobrança",
+  };
+  if (!kind) return "Movimentação";
+  return labels[kind] ?? "Movimentação";
 }
 
 export function tokenFillRatio(balance: number, capacity: number): number {

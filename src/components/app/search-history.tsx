@@ -1,3 +1,4 @@
+import { primaryClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
 import { isActiveStatus, statusLabel, type MySearch } from "@/lib/minely";
 import { cn } from "@/lib/utils";
@@ -20,12 +21,14 @@ export function SearchHistory({
   loading,
   error,
   onOpen,
+  onStart,
 }: {
   searches: MySearch[];
   counts: Record<string, number>;
   loading: boolean;
   error: string | null;
   onOpen: (id: string) => void;
+  onStart: () => void;
 }) {
   return (
     <section>
@@ -35,10 +38,21 @@ export function SearchHistory({
         Acompanhe o que está na fila e abra o resultado quando a ronda terminar.
       </p>
 
-      {loading && <p className="mt-8 text-sm text-fg-secondary">Carregando suas buscas…</p>}
+      {loading && (
+        <div className="mt-8 grid gap-3" aria-hidden="true">
+          <div className="h-28 animate-pulse rounded-xl bg-surface-2" />
+          <div className="h-28 animate-pulse rounded-xl bg-surface-2" />
+          <div className="h-28 animate-pulse rounded-xl bg-surface-2" />
+        </div>
+      )}
       {error && <p className="mt-8 text-sm text-warning">{error}</p>}
       {!loading && !error && searches.length === 0 && (
-        <p className="mt-8 text-base text-fg-secondary">Você ainda não fez uma busca.</p>
+        <div className="mt-8 rounded-xl border border-hairline bg-surface-1 px-5 py-8">
+          <p className="text-base text-fg-secondary">Você ainda não fez uma busca.</p>
+          <button type="button" className={`${primaryClass} mt-5`} onClick={onStart}>
+            Fazer minha primeira busca
+          </button>
+        </div>
       )}
 
       <ul className="mt-6 grid gap-3">

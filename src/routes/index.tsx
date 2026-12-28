@@ -1,9 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 
 import { LandingPage } from "@/components/landing/landing-page";
+import { SessionGate } from "@/components/product/session-gate";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/config/brand";
 import type { LandingData } from "@/lib/landing.server";
-import { landingQuery } from "@/lib/queries";
+import { landingQuery, sessionQuery } from "@/lib/queries";
 
 type LandingSearch = { nicho?: string; rec?: "1" };
 
@@ -37,5 +40,15 @@ export const Route = createFileRoute("/")({
 function Home() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
+  const navigate = useNavigate();
+  const session = useQuery(sessionQuery);
+
+  useEffect(() => {
+    if (session.isFetched && session.data) {
+      void navigate({ to: "/app", replace: true });
+    }
+  }, [navigate, session.data, session.isFetched]);
+
+  if (!session.isFetched || session.data) return <SessionGate />;
   return <LandingPage data={data} nicho={search.nicho} record={search.rec === "1"} />;
 }

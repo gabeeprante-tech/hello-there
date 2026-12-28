@@ -51,7 +51,7 @@ export function TopNav() {
           <Link
             to="/auth"
             search={{ modo: "criar" }}
-            className={cn(primaryClass, "cta-shine hidden h-11 px-5 md:inline-flex")}
+            className={cn(primaryClass, "hidden h-11 px-5 md:inline-flex")}
           >
             Começar
           </Link>

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 
 import { AnalysisStream } from "@/components/product/analysis-stream";
 import { Composer, StreamingText, SuggestionChips } from "@/components/product/composer";
@@ -11,11 +12,13 @@ import {
 } from "@/components/product/offer-card";
 import { EmptyState } from "@/components/product/states";
 import { TopNav } from "@/components/product/top-nav";
+import { SessionGate } from "@/components/product/session-gate";
 import { Aurora } from "@/components/product/ui";
 import { BRAND_NAME, DEFAULT_DEMO_NICHE } from "@/config/brand";
 import type { LandingData } from "@/lib/landing.server";
 import { nicheCount } from "@/lib/offers";
-import { landingQuery } from "@/lib/queries";
+import { landingQuery, sessionQuery } from "@/lib/queries";
+import { signedInHome } from "@/lib/session-home";
 
 const COLORS = [
   ["bg", "#0A0A0B"],
@@ -45,8 +48,22 @@ export const Route = createFileRoute("/design")({
       { name: "theme-color", content: "#0A0A0B" },
     ],
   }),
-  component: DesignPage,
+  component: DesignRoute,
 });
+
+function DesignRoute() {
+  const navigate = useNavigate();
+  const session = useQuery(sessionQuery);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    if (!session.isFetched) return;
+    void navigate({ to: signedInHome(Boolean(session.data)), replace: true });
+  }, [navigate, session.data, session.isFetched]);
+
+  if (!import.meta.env.DEV) return <SessionGate />;
+  return <DesignPage />;
+}
 
 function DesignPage() {
   const data = Route.useLoaderData();

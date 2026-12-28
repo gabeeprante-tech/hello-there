@@ -8,6 +8,7 @@ import {
   eventLabel,
   fetchJobEvents,
   fetchJobOffers,
+  friendlyJobError,
   isActiveStatus,
   liveOfferFromRow,
   liveToTile,
@@ -30,10 +31,12 @@ function countersFrom(events: SearchEvent[], offerCount: number): SearchCounters
 export function Ronda({
   job,
   onBrowse,
+  onRetry,
   onChanged,
 }: {
   job: MySearch;
   onBrowse: () => void;
+  onRetry: () => void;
   onChanged: () => void;
 }) {
   const [events, setEvents] = useState<SearchEvent[]>([]);
@@ -69,7 +72,11 @@ export function Ronda({
         setError(null);
       } catch (cause) {
         if (alive)
-          setError(cause instanceof Error ? cause.message : "Não foi possível ler a busca.");
+          setError(
+            friendlyJobError(
+              cause instanceof Error ? cause.message : "Não foi possível ler a busca.",
+            ),
+          );
       }
     }
     void load();
@@ -143,7 +150,9 @@ export function Ronda({
       await cancelSearch(job.id);
       onChanged();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível cancelar.");
+      setError(
+        friendlyJobError(cause instanceof Error ? cause.message : "Não foi possível cancelar."),
+      );
     } finally {
       setCancelling(false);
     }
@@ -185,7 +194,9 @@ export function Ronda({
             </span>
           </div>
           <p className="mt-6 text-center text-lg font-medium text-fg">
-            Te avisaremos quando ficar pronto
+            {typeof Notification !== "undefined" && Notification.permission === "granted"
+              ? "Avisamos no navegador quando a busca ficar pronta"
+              : "Você pode navegar normalmente — os resultados aparecem aqui assim que prontos"}
           </p>
           <p className="mx-auto mt-2 max-w-[42ch] text-center text-sm text-fg-secondary">
             A ronda continua mesmo se você sair desta tela. Pode olhar as ofertas quentes enquanto
@@ -240,19 +251,26 @@ export function Ronda({
         </ul>
       </div>
 
-      {error && <p className="mt-4 text-sm text-warning">{error}</p>}
-      {job.error && <p className="mt-4 text-sm text-warning">{job.error}</p>}
+      {error && <p className="mt-4 text-sm text-warning">{friendlyJobError(error)}</p>}
+      {job.error && <p className="mt-4 text-sm text-warning">{friendlyJobError(job.error)}</p>}
 
       <div className="mt-8">
         <h2 className="text-xl font-semibold text-fg">
           {active ? "Ofertas aparecendo" : "Ofertas desta busca"}
         </h2>
         {liveOffers.length === 0 && (
-          <p className="mt-3 text-sm text-fg-secondary">
-            {active
-              ? "Ainda nenhuma oferta. Elas entram aqui assim que forem encontradas."
-              : "Esta busca não trouxe ofertas."}
-          </p>
+          <div className="mt-3">
+            <p className="text-sm text-fg-secondary">
+              {active
+                ? "Ainda nenhuma oferta. Elas entram aqui assim que forem encontradas."
+                : "Esta busca não trouxe ofertas."}
+            </p>
+            {!active && (
+              <button type="button" className={`${primaryClass} mt-4`} onClick={onRetry}>
+                Tentar outro termo
+              </button>
+            )}
+          </div>
         )}
         <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {liveOffers.map((offer) => {
