@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyEventCounters, hotToTile, liveOfferFromRow } from "@/lib/minely";
+import { applyEventCounters, hotToTile, liveOfferFromRow, monthsRunningLabel } from "@/lib/minely";
 
 describe("live offers", () => {
   it("reads a provisional offer from the job payload", () => {
@@ -79,6 +79,14 @@ describe("creative fields", () => {
     expect(tile.page_avatar_url).toBe("https://cdn.example.com/avatar.jpg");
     expect(tile.cta_text).toBe("Saiba mais");
     expect(tile.sample_creatives).toHaveLength(1);
+  });
+});
+
+describe("months label", () => {
+  it("calls a zero or missing run Novo", () => {
+    expect(monthsRunningLabel(0)).toBe("Novo");
+    expect(monthsRunningLabel(null)).toBe("Novo");
+    expect(monthsRunningLabel(6)).toBe("6 meses");
   });
 });
 

@@ -7,6 +7,7 @@ import {
   formatMoney,
   isTrending,
   isVerifiedPrice,
+  monthsRunningLabel,
   watchUrl,
   type SampleCreative,
   type TileOffer,
@@ -84,11 +85,9 @@ export function OfferTile({ offer, fresh }: { offer: TileOffer; fresh?: boolean 
             {formatInt(offer.active_ads)} ativos
           </span>
         )}
-        {offer.months_running != null && (
-          <span className="rounded-full bg-surface-3 px-2.5 py-1 text-xs text-fg">
-            {formatInt(offer.months_running)} meses
-          </span>
-        )}
+        <span className="rounded-full bg-surface-3 px-2.5 py-1 text-xs text-fg">
+          {monthsRunningLabel(offer.months_running)}
+        </span>
         {isTrending(offer) && (
           <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs text-warning">
             Em alta

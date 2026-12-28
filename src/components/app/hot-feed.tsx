@@ -44,6 +44,9 @@ export function HotFeed({
   const [sort, setSort] = useState<SortKey>("hot");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [media, setMedia] = useState<MediaKey>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters =
+    (niche ? 1 : 0) + (verifiedOnly ? 1 : 0) + (media !== "all" ? 1 : 0) + (sort !== "hot" ? 1 : 0);
 
   const tiles = useMemo(() => offers.map(hotToTile), [offers]);
 
@@ -90,7 +93,68 @@ export function HotFeed({
         </p>
       </div>
 
-      <div className="sticky top-[7.4rem] z-20 -mx-4 mt-6 border-y border-hairline bg-bg/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
+      <div className="sticky top-[7.4rem] z-20 -mx-4 mt-6 border-y border-hairline bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
+        <div className="flex items-center gap-2">
+          <label className="block min-w-0 flex-1">
+            <span className="sr-only">Buscar no feed</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar ofertas"
+              className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg placeholder:text-fg-muted focus:border-accent/60 focus:outline-none"
+            />
+          </label>
+          <button
+            type="button"
+            className="relative h-11 shrink-0 rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(true)}
+          >
+            Filtros
+            {activeFilters > 0 && (
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] text-on-accent">
+                {activeFilters}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {filtersOpen && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setFiltersOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filtros"
+            className="absolute inset-x-0 bottom-0 max-h-[80svh] overflow-y-auto rounded-t-2xl border-t border-hairline bg-bg px-4 py-4"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-fg">Filtros</h2>
+              <button
+                type="button"
+                className="h-10 rounded-full px-3 text-sm text-fg-secondary"
+                onClick={() => setFiltersOpen(false)}
+              >
+                Fechar
+              </button>
+            </div>
+            <FilterFields
+              sort={sort}
+              niche={niche}
+              niches={niches}
+              verifiedOnly={verifiedOnly}
+              media={media}
+              onSort={setSort}
+              onNiche={setNiche}
+              onVerified={() => setVerifiedOnly((value) => !value)}
+              onMedia={setMedia}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="sticky top-[7.4rem] z-20 -mx-8 mt-6 hidden border-y border-hairline bg-bg/95 px-8 py-3 backdrop-blur md:block">
         <div className="flex flex-col gap-3 lg:flex-row">
           <label className="block min-w-0 flex-1">
             <span className="sr-only">Buscar no feed</span>
@@ -116,34 +180,18 @@ export function HotFeed({
             </select>
           </label>
         </div>
-
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          <Chip active={niche == null} onClick={() => setNiche(null)}>
-            Todos
-          </Chip>
-          {niches.map((name) => (
-            <Chip key={name} active={niche === name} onClick={() => setNiche(name)}>
-              {name}
-            </Chip>
-          ))}
-        </div>
-
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Chip active={verifiedOnly} onClick={() => setVerifiedOnly((value) => !value)}>
-            Só com preço verificado
-          </Chip>
-          {(
-            [
-              ["all", "Todos"],
-              ["video", "Vídeo"],
-              ["image", "Imagem"],
-            ] as const
-          ).map(([id, label]) => (
-            <Chip key={id} active={media === id} onClick={() => setMedia(id)}>
-              {label}
-            </Chip>
-          ))}
-        </div>
+        <FilterFields
+          sort={sort}
+          niche={niche}
+          niches={niches}
+          verifiedOnly={verifiedOnly}
+          media={media}
+          onSort={setSort}
+          onNiche={setNiche}
+          onVerified={() => setVerifiedOnly((value) => !value)}
+          onMedia={setMedia}
+          hideSort
+        />
       </div>
 
       {loading && <p className="mt-8 text-sm text-fg-secondary">Carregando ofertas quentes…</p>}
@@ -160,6 +208,77 @@ export function HotFeed({
         ))}
       </div>
     </section>
+  );
+}
+
+function FilterFields({
+  sort,
+  niche,
+  niches,
+  verifiedOnly,
+  media,
+  onSort,
+  onNiche,
+  onVerified,
+  onMedia,
+  hideSort = false,
+}: {
+  sort: SortKey;
+  niche: string | null;
+  niches: string[];
+  verifiedOnly: boolean;
+  media: MediaKey;
+  onSort: (value: SortKey) => void;
+  onNiche: (value: string | null) => void;
+  onVerified: () => void;
+  onMedia: (value: MediaKey) => void;
+  hideSort?: boolean;
+}) {
+  return (
+    <div className="mt-3">
+      {!hideSort && (
+        <label className="block">
+          <span className="sr-only">Ordenar</span>
+          <select
+            value={sort}
+            onChange={(event) => onSort(event.target.value as SortKey)}
+            className="h-11 w-full rounded-full border border-hairline bg-surface-1 px-4 text-sm text-fg focus:border-accent/60 focus:outline-none"
+          >
+            {SORTS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <Chip active={niche == null} onClick={() => onNiche(null)}>
+          Todos
+        </Chip>
+        {niches.map((name) => (
+          <Chip key={name} active={niche === name} onClick={() => onNiche(name)}>
+            {name}
+          </Chip>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Chip active={verifiedOnly} onClick={onVerified}>
+          Só com preço verificado
+        </Chip>
+        {(
+          [
+            ["all", "Todos"],
+            ["video", "Vídeo"],
+            ["image", "Imagem"],
+          ] as const
+        ).map(([id, label]) => (
+          <Chip key={id} active={media === id} onClick={() => onMedia(id)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+    </div>
   );
 }
 

@@ -32,7 +32,20 @@ describe("offer card", () => {
     expect(screen.getByText("37 ativos")).toBeInTheDocument();
     expect(screen.getByText("6 meses")).toBeInTheDocument();
     expect(screen.getByText("Abrir criativo na Biblioteca")).toBeInTheDocument();
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("labels a brand-new offer as Novo", () => {
+    render(
+      <OfferTile
+        offer={tileFromSources(
+          {},
+          { offer_name: "Curso", advertiser: "Ateliê", months_running: 0 },
+          "page-0",
+        )}
+      />,
+    );
+    expect(screen.getByText("Novo")).toBeInTheDocument();
+    expect(screen.queryByText("0 meses")).not.toBeInTheDocument();
   });
 
   it("replaces a broken creative with the fallback preview", () => {

@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { HotFeed } from "@/components/app/hot-feed";
+import { TokensModal } from "@/components/app/tokens-modal";
 import { Ronda } from "@/components/app/ronda";
 import { SearchHistory } from "@/components/app/search-history";
 import { Wordmark, primaryClass } from "@/components/product/ui";
@@ -14,6 +15,7 @@ import {
   fetchOfferCounts,
   fetchSearchPricing,
   fetchTokenBalance,
+  SEARCH_COST_FALLBACK,
   isActiveStatus,
   searchErrorMessage,
   startSearch,
@@ -43,6 +45,7 @@ export function AppScreen({
   const [idea, setIdea] = useState(nicho ?? "");
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [tokensOpen, setTokensOpen] = useState(false);
 
   useEffect(() => {
     if (!session.isFetched) return;
@@ -130,9 +133,10 @@ export function AppScreen({
     await navigate({ to: "/" });
   }
 
-  const cost = pricingQuery.data?.tokensPerSearch ?? null;
-  const balance = balanceQuery.data ?? null;
-  const canAfford = balance == null || cost == null || balance >= cost;
+  const cost = pricingQuery.data?.tokensPerSearch ?? SEARCH_COST_FALLBACK;
+  const balance = balanceQuery.data ?? 0;
+  const canAfford = balance >= cost;
+  const meter = Math.max(0, Math.min(100, (balance / cost) * 100));
 
   if (!session.isFetched || !signedIn) {
     return (
@@ -148,9 +152,23 @@ export function AppScreen({
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 md:px-8">
           <Wordmark />
           <div className="flex items-center gap-2 text-sm text-fg-secondary">
-            <span className="rounded-full border border-hairline px-3 py-1 type-num text-fg">
-              {balance == null ? "—" : formatInt(balance)} tokens
-            </span>
+            <button
+              type="button"
+              onClick={() => setTokensOpen(true)}
+              className="flex h-10 items-center gap-2 rounded-full border border-hairline bg-surface-1 px-3 text-left"
+              aria-haspopup="dialog"
+            >
+              <span className="type-num text-sm text-fg">
+                {formatInt(balance)} / {formatInt(cost)}
+              </span>
+              <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-surface-3 sm:block">
+                <span
+                  className="block h-full rounded-full bg-accent"
+                  style={{ width: `${meter}%` }}
+                />
+              </span>
+              <span className="sr-only">tokens. Abrir Tokens e Planos</span>
+            </button>
             <button
               type="button"
               onClick={() => void signOut()}
@@ -243,6 +261,9 @@ export function AppScreen({
           </div>
         )}
       </main>
+      {tokensOpen && (
+        <TokensModal balance={balance} cost={cost} onClose={() => setTokensOpen(false)} />
+      )}
     </div>
   );
 }
@@ -281,8 +302,8 @@ function SearchBox({
   onLaunch,
 }: {
   idea: string;
-  cost: number | null;
-  balance: number | null;
+  cost: number;
+  balance: number;
   canAfford: boolean;
   starting: boolean;
   error: string | null;
@@ -317,8 +338,7 @@ function SearchBox({
         </button>
       </div>
       <p className="mt-3 text-sm text-fg-secondary">
-        Saldo: {balance == null ? "—" : formatInt(balance)} tokens
-        {cost != null ? ` · esta busca custa ${formatInt(cost)}` : ""}
+        Saldo: {formatInt(balance)} tokens · esta busca custa ${formatInt(cost)}
       </p>
       {!canAfford && (
         <p className="mt-2 text-sm text-warning">Saldo insuficiente para uma nova busca.</p>

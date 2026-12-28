@@ -289,6 +289,21 @@ export function watchUrl(
   return offer.example_ad_url ?? offer.ad_library_url;
 }
 
+export function monthsRunningLabel(months: number | null | undefined): string {
+  if (months == null || months <= 0) return "Novo";
+  if (months === 1) return "1 mês";
+  return `${months} meses`;
+}
+
+export const SEARCH_COST_FALLBACK = 100;
+
+export type TokenMove = {
+  delta: number | null;
+  kind: string | null;
+  note: string | null;
+  created_at: string | null;
+};
+
 export function httpUrl(value: string | null | undefined): string | null {
   if (!value) return null;
   try {
@@ -432,7 +447,7 @@ export async function fetchHotOffers(): Promise<HotOffer[]> {
   return (data ?? []) as HotOffer[];
 }
 
-export async function fetchTokenBalance(): Promise<number | null> {
+export async function fetchTokenBalance(): Promise<number> {
   const { data, error } = await supabase
     .from("token_accounts")
     .select("balance")
@@ -441,7 +456,17 @@ export async function fetchTokenBalance(): Promise<number | null> {
   if (error) throw new Error(error.message);
   const balance =
     data && typeof data === "object" ? num((data as { balance?: unknown }).balance) : null;
-  return balance;
+  return balance ?? 0;
+}
+
+export async function fetchTokenLedger(): Promise<TokenMove[]> {
+  const { data, error } = await supabase
+    .from("token_ledger")
+    .select("delta, kind, note, created_at")
+    .order("created_at", { ascending: false })
+    .limit(12);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TokenMove[];
 }
 
 export async function fetchSearchPricing(): Promise<{

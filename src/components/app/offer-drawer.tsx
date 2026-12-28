@@ -1,7 +1,13 @@
 import { useEffect } from "react";
 
 import { formatDateBR, formatInt } from "@/lib/offers";
-import { formatMoney, isVerifiedPrice, watchUrl, type TileOffer } from "@/lib/minely";
+import {
+  formatMoney,
+  isVerifiedPrice,
+  monthsRunningLabel,
+  watchUrl,
+  type TileOffer,
+} from "@/lib/minely";
 
 export function OfferDrawer({ offer, onClose }: { offer: TileOffer; onClose: () => void }) {
   useEffect(() => {
@@ -51,10 +57,7 @@ export function OfferDrawer({ offer, onClose }: { offer: TileOffer; onClose: () 
 
         <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
           <Meta label="Anúncios ativos" value={formatInt(offer.active_ads)} />
-          <Meta
-            label="Tempo no ar"
-            value={offer.months_running == null ? "—" : `${formatInt(offer.months_running)} meses`}
-          />
+          <Meta label="Tempo no ar" value={monthsRunningLabel(offer.months_running)} />
           <Meta label="No ar desde" value={formatDateBR(offer.earliest_start)} />
           <Meta label="Funil" value={offer.funnel || "—"} />
           <Meta label="Checkout" value={offer.checkout_platform || "—"} />
