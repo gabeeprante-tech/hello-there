@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: `${BRAND_NAME} — ofertas escaladas por nicho` },
       { name: "description", content: BRAND_DESCRIPTION },
       { name: "application-name", content: BRAND_NAME },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: BRAND_NAME },
       { property: "og:title", content: `${BRAND_NAME} — ofertas escaladas por nicho` },
       { property: "og:site_name", content: BRAND_NAME },
       { property: "og:description", content: BRAND_DESCRIPTION },
@@ -94,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: `${BRAND_NAME} — ofertas escaladas por nicho` },
       { name: "twitter:description", content: BRAND_DESCRIPTION },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:site", content: BRAND_NAME },
     ],
     links: [
       {

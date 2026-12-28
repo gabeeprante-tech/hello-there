@@ -1296,6 +1296,114 @@
 .faq-item[open] .faq-body { grid-template-rows: 1fr; }
 .faq-body > p { overflow: hidden; }
 .auth-card { animation: hero-in 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ronda-stage { position: relative; }
+.ronda-radar {
+  position: relative;
+  height: 220px;
+  margin: 0 auto;
+  max-width: 420px;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(91, 140, 255, 0.16), transparent 58%),
+    #101014;
+}
+.ronda-radar::before,
+.ronda-radar::after {
+  content: "";
+  position: absolute;
+  inset: 28px;
+  border: 1px solid rgba(91, 140, 255, 0.22);
+  border-radius: 50%;
+}
+.ronda-radar::after { inset: 62px; }
+.ronda-sweep {
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 72%, rgba(91, 140, 255, 0.45) 100%);
+  animation: ronda-spin 2.8s linear infinite;
+}
+.ronda-glass {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -34px 0 0 -34px;
+  border: 3px solid #f0c36a;
+  border-radius: 50%;
+  box-shadow: 0 0 24px rgba(240, 195, 106, 0.35);
+  animation: ronda-scan 3.6s ease-in-out infinite;
+}
+.ronda-glass::after {
+  content: "";
+  position: absolute;
+  right: -16px;
+  bottom: -8px;
+  width: 22px;
+  height: 4px;
+  border-radius: 99px;
+  background: #f0c36a;
+  transform: rotate(42deg);
+}
+.ronda-card {
+  position: absolute;
+  width: 54px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f4f1ea, #d9d3c6);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+  animation: ronda-fly 3.2s ease-in infinite;
+}
+.ronda-card-a { left: 18px; top: 28px; animation-delay: 0s; }
+.ronda-card-b { left: 42px; top: 148px; animation-delay: 0.7s; }
+.ronda-card-c { right: 28px; top: 36px; animation-delay: 1.3s; }
+.ronda-vault {
+  position: absolute;
+  right: 28px;
+  bottom: 22px;
+  width: 72px;
+  height: 54px;
+  border-radius: 10px 10px 14px 14px;
+  background: #1b1b22;
+  border: 1px solid rgba(240, 195, 106, 0.55);
+  box-shadow: 0 0 28px rgba(240, 195, 106, 0.28);
+}
+.ronda-vault span {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -10px;
+  height: 16px;
+  border-radius: 8px 8px 0 0;
+  background: #2a2418;
+  border: 1px solid rgba(240, 195, 106, 0.45);
+  border-bottom: 0;
+}
+.ronda-tick { animation: ronda-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.offer-tile-fresh { animation: ronda-in 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes ronda-spin { to { transform: rotate(360deg); } }
+@keyframes ronda-scan {
+  0%, 100% { transform: translate3d(-46px, -18px, 0); }
+  50% { transform: translate3d(42px, 22px, 0); }
+}
+@keyframes ronda-fly {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.86); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(210px, 92px, 0) scale(0.7); }
+}
+@keyframes ronda-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ronda-sweep,
+  .ronda-glass,
+  .ronda-card,
+  .ronda-tick,
+  .offer-tile-fresh { animation: none; }
+}
 .google-btn {
   transition:
     box-shadow 300ms cubic-bezier(0.2, 0.7, 0.2, 1),

@@ -1,27 +1,25 @@
 import { createClient } from "@supabase/supabase-js";
 
-import type { Database } from "@/integrations/supabase/types";
 import { toNicheCounts, type OfferCardData, type RunSummary } from "@/lib/offers";
 
 export type LandingData = { run: RunSummary | null; samples: OfferCardData[] };
 
-/** Signed-out read: the latest run and its public sample offers, as any visitor sees them. */
-export async function fetchLandingData(): Promise<LandingData> {
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  const supabase = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+function publicClient() {
+  const url = process.env["SUPABASE_URL"] || process.env["VITE_SUPABASE_URL"];
+  const key = process.env["SUPABASE_ANON_KEY"] || process.env["VITE_SUPABASE_ANON_KEY"];
+  if (!url || !key) return null;
+  return createClient(url, key, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    global: {
-      // Opaque sb_ keys are not JWTs: send only apikey, not the default bearer.
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
-          headers.delete("Authorization");
-        }
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
-      },
-    },
   });
+}
+
+/**
+ * The marketing page stays up even when the public catalog is empty.
+ * Hot offers are authenticated, so a signed-out visit does not read them.
+ */
+export async function fetchLandingData(): Promise<LandingData> {
+  const supabase = publicClient();
+  if (!supabase) return { run: null, samples: [] };
 
   const { data: run, error: runError } = await supabase
     .from("runs")
@@ -31,8 +29,7 @@ export async function fetchLandingData(): Promise<LandingData> {
     .order("run_date", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (runError) throw new Error(`runs: ${runError.message}`);
-  if (!run) return { run: null, samples: [] };
+  if (runError || !run) return { run: null, samples: [] };
 
   const { data: samples, error: samplesError } = await supabase
     .from("offers")
@@ -43,10 +40,10 @@ export async function fetchLandingData(): Promise<LandingData> {
     .eq("is_public_sample", true)
     .order("rank", { ascending: true })
     .limit(60);
-  if (samplesError) throw new Error(`offers: ${samplesError.message}`);
+  if (samplesError) return { run: null, samples: [] };
 
   return {
     run: { ...run, niche_counts: toNicheCounts(run.niche_counts) },
-    samples: samples ?? [],
+    samples: (samples ?? []) as OfferCardData[],
   };
 }
