@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LandingPage } from "@/components/landing/landing-page";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/config/brand";
 import type { LandingData } from "@/lib/landing.server";
+import { buscaSearchForIdea, readPendingIdea } from "@/lib/pending-idea";
 import { landingQuery, sessionQuery } from "@/lib/queries";
 
 type LandingSearch = { nicho?: string; rec?: "1" };
@@ -44,7 +45,12 @@ function Home() {
 
   useEffect(() => {
     if (session.isFetched && session.data) {
-      void navigate({ to: "/app", replace: true });
+      const idea = readPendingIdea();
+      void navigate({
+        to: "/app",
+        search: idea ? buscaSearchForIdea(idea) : {},
+        replace: true,
+      });
     }
   }, [navigate, session.data, session.isFetched]);
 

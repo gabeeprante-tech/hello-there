@@ -10,6 +10,9 @@ describe("auth redirect", () => {
     expect(authRedirectUrl("http://localhost:5173", "culinaria")).toBe(
       "http://localhost:5173/auth?nicho=culinaria",
     );
+    expect(authRedirectUrl("http://localhost:5173", "velas aromáticas", "criar")).toBe(
+      "http://localhost:5173/auth?nicho=velas+arom%C3%A1ticas&modo=criar",
+    );
     expect(authRedirectUrl("https://adminer-preview.netlify.app")).not.toContain("lovable.dev");
   });
 });

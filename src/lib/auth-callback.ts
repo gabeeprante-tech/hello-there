@@ -10,10 +10,15 @@ export type AuthCallback =
   | { kind: "otp"; tokenHash: string; type: AuthOtpType };
 
 /** Where Supabase should send the browser after e-mail or OAuth. Always this origin. */
-export function authRedirectUrl(origin: string, nicho?: string | null): string {
+export function authRedirectUrl(
+  origin: string,
+  nicho?: string | null,
+  modo?: "criar" | null,
+): string {
   const url = new URL("/auth", origin);
   const niche = nicho?.trim();
   if (niche) url.searchParams.set("nicho", niche.slice(0, 80));
+  if (modo === "criar") url.searchParams.set("modo", "criar");
   return url.toString();
 }
 

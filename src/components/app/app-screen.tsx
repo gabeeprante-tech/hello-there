@@ -13,6 +13,7 @@ import { ArrowUp, Cake, Dog, HeartPulse, Scissors } from "lucide-react";
 
 import { ModePicker } from "@/components/app/mode-picker";
 import { FilmGrain } from "@/components/product/film-grain";
+import { LegalLinks } from "@/components/product/legal-links";
 
 import { Wordmark } from "@/components/product/ui";
 import { BRAND_NAME } from "@/config/brand";
@@ -37,6 +38,7 @@ import {
   isInsufficientTokens,
 } from "@/lib/metered-tokens";
 import { reservedTokens } from "@/lib/job-tokens";
+import { clearPendingIdea, readPendingIdea, resolvePendingIdea } from "@/lib/pending-idea";
 import { sessionQuery } from "@/lib/queries";
 import { nichoParam } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -59,6 +61,8 @@ export function AppScreen({
 
   const [idea, setIdea] = useState(nicho ?? "");
   const [cap, setCap] = useState(DEFAULT_SEARCH_CAP);
+  const [handoff, setHandoff] = useState(false);
+  const appliedIdea = useRef(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [tokensOpen, setTokensOpen] = useState(false);
@@ -71,6 +75,19 @@ export function AppScreen({
     if (!session.isFetched) return;
     if (!session.data) void navigate({ to: "/auth", search: nichoParam(nicho) });
   }, [navigate, nicho, session.data, session.isFetched]);
+
+  useEffect(() => {
+    if (appliedIdea.current || jobId) return;
+    const next = readPendingIdea() ?? (view === "busca" ? resolvePendingIdea(nicho) : null);
+    if (!next) return;
+    appliedIdea.current = true;
+    setIdea(next);
+    setCap(DEFAULT_SEARCH_CAP);
+    setHandoff(true);
+    if (view !== "busca") {
+      void navigate({ to: "/app", search: { aba: "busca", nicho: next }, replace: true });
+    }
+  }, [jobId, navigate, nicho, view]);
 
   const offersQuery = useQuery({
     queryKey: ["hot-offers", session.data],
@@ -163,9 +180,11 @@ export function AppScreen({
     setStartError(null);
     try {
       const id = await startSearch(text, maxTokens, engineModeForCap(maxTokens)?.id);
+      clearPendingIdea();
+      setHandoff(false);
       setIdea("");
       refreshJob();
-      go("busca", id);
+      void navigate({ to: "/app", search: { aba: "busca", job: id } });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
       if (isInsufficientTokens(message)) setTokensOpen(true);
@@ -280,6 +299,7 @@ export function AppScreen({
                 starting={starting}
                 error={startError}
                 idle={!jobId || !searchesQuery.isFetched}
+                handoff={handoff}
                 onIdea={setIdea}
                 onCap={setCap}
                 onLaunch={() => void launch()}
@@ -334,6 +354,9 @@ export function AppScreen({
       {tokensOpen && (
         <TokensModal balance={balance} capacity={capacity} onClose={() => setTokensOpen(false)} />
       )}
+      <footer className="mx-auto mt-10 w-full max-w-[1280px] px-4 pb-8 md:px-8">
+        <LegalLinks className="text-sm text-fg-muted" />
+      </footer>
     </div>
   );
 }
@@ -378,6 +401,7 @@ export function SearchBox({
   starting,
   error,
   idle = false,
+  handoff = false,
   onIdea,
   onCap,
   onLaunch,
@@ -391,13 +415,20 @@ export function SearchBox({
   starting: boolean;
   error: string | null;
   idle?: boolean;
+  handoff?: boolean;
   onIdea: (value: string) => void;
   onCap?: (value: number) => void;
   onLaunch: () => void;
   onNeedTokens: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
   const lowBalance = balanceReady && !canAfford;
+
+  useEffect(() => {
+    if (!handoff || !idea.trim()) return;
+    startRef.current?.focus();
+  }, [handoff, idea]);
 
   function chooseSuggestion(label: string) {
     onIdea(label);
@@ -449,12 +480,23 @@ export function SearchBox({
               onNeedTokens={onNeedTokens}
             />
             <button
+              ref={startRef}
               type="submit"
-              aria-label={lowBalance ? `Recarregar para usar teto de ${cap}` : "Buscar agora"}
+              aria-label={
+                lowBalance
+                  ? `Recarregar para usar teto de ${cap}`
+                  : handoff
+                    ? "Começar mineração"
+                    : "Buscar agora"
+              }
               disabled={starting || !idea.trim() || !balanceReady}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
+              className={
+                handoff
+                  ? "inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-accent px-3 text-sm text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
+                  : "grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-35"
+              }
             >
-              <ArrowUp aria-hidden="true" className="size-4" />
+              {handoff ? "Começar mineração" : <ArrowUp aria-hidden="true" className="size-4" />}
             </button>
           </div>
         </div>

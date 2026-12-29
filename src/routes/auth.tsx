@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
 import { SessionGate } from "@/components/product/session-gate";
@@ -13,6 +13,12 @@ import {
   type AuthOtpType,
 } from "@/lib/auth-callback";
 import { passwordLongEnough, passwordsMatch, recoveryRedirectUrl } from "@/lib/auth-form";
+import {
+  buscaSearchForIdea,
+  normalizeIdea,
+  readPendingIdea,
+  savePendingIdea,
+} from "@/lib/pending-idea";
 import { nichoParam } from "@/lib/search";
 
 type AuthSearch = { nicho?: string; modo?: "criar"; mode?: "recovery" };
@@ -56,8 +62,10 @@ function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [screen, setScreen] = useState<Screen>("boot");
+  const pendingIdea =
+    (search.modo === "criar" ? normalizeIdea(search.nicho) : null) ?? readPendingIdea();
   const [mode, setMode] = useState<"entrar" | "criar">(
-    search["modo"] === "criar" ? "criar" : "entrar",
+    search["modo"] === "criar" || Boolean(pendingIdea) ? "criar" : "entrar",
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,8 +77,18 @@ function AuthPage() {
   const [resendIn, setResendIn] = useState(0);
 
   const afterLogin = useCallback(() => {
+    const idea =
+      readPendingIdea() ?? (search.modo === "criar" ? normalizeIdea(search.nicho) : null);
+    if (idea) {
+      savePendingIdea(idea);
+      return navigate({ to: "/app", search: buscaSearchForIdea(idea) });
+    }
     return navigate({ to: "/app", search: nichoParam(search.nicho) });
-  }, [navigate, search.nicho]);
+  }, [navigate, search.modo, search.nicho]);
+
+  useEffect(() => {
+    if (search.modo === "criar" && search.nicho) savePendingIdea(search.nicho);
+  }, [search.modo, search.nicho]);
 
   useEffect(() => {
     const callback = parseAuthCallback(window.location.href);
@@ -82,9 +100,11 @@ function AuthPage() {
     const cleanAuthUrl = (keepRecovery: boolean) => {
       const url = new URL(window.location.href);
       const nicho = url.searchParams.get("nicho");
+      const modo = url.searchParams.get("modo");
       url.hash = "";
       url.search = "";
       if (nicho) url.searchParams.set("nicho", nicho);
+      if (modo === "criar") url.searchParams.set("modo", "criar");
       if (keepRecovery) url.searchParams.set("mode", "recovery");
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
     };
@@ -242,7 +262,13 @@ function AuthPage() {
 
     const { data, error: signError } = await supabase.auth.signUp({
       ...credentials,
-      options: { emailRedirectTo: authRedirectUrl(window.location.origin, search.nicho) },
+      options: {
+        emailRedirectTo: authRedirectUrl(
+          window.location.origin,
+          readPendingIdea() ?? search.nicho,
+          "criar",
+        ),
+      },
     });
     setPending(false);
     if (signError) {
@@ -308,7 +334,13 @@ function AuthPage() {
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
       email: email.trim(),
-      options: { emailRedirectTo: authRedirectUrl(window.location.origin, search.nicho) },
+      options: {
+        emailRedirectTo: authRedirectUrl(
+          window.location.origin,
+          readPendingIdea() ?? search.nicho,
+          "criar",
+        ),
+      },
     });
     setPending(false);
     if (resendError) {
@@ -354,9 +386,11 @@ function AuthPage() {
                     ? "Se esse e-mail tiver conta, o link de recuperação já foi enviado."
                     : screen === "recovery"
                       ? "Escolha uma senha nova para entrar."
-                      : mode === "entrar"
-                        ? "A lista completa abre depois do login."
-                        : "Crie sua conta para ver todas as ofertas."}
+                      : pendingIdea
+                        ? `Sua busca por “${pendingIdea}” fica salva — crie a conta e ganhe 100 tokens`
+                        : mode === "entrar"
+                          ? "A lista completa abre depois do login."
+                          : "Crie sua conta para ver todas as ofertas."}
           </p>
 
           {screen === "form" && (
@@ -468,6 +502,24 @@ function AuthPage() {
                 <button type="submit" className={primaryClass} disabled={pending}>
                   {pending ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta grátis"}
                 </button>
+                {mode === "criar" && (
+                  <p className="text-center text-sm text-fg-muted">
+                    Ao criar sua conta você concorda com os{" "}
+                    <Link
+                      to="/termos"
+                      className="text-fg-secondary underline-offset-2 hover:underline"
+                    >
+                      Termos de Uso
+                    </Link>{" "}
+                    e a{" "}
+                    <Link
+                      to="/privacidade"
+                      className="text-fg-secondary underline-offset-2 hover:underline"
+                    >
+                      Política de Privacidade
+                    </Link>
+                  </p>
+                )}
               </form>
             </>
           )}

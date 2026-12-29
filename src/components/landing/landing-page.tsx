@@ -13,6 +13,7 @@ import { DEFAULT_DEMO_NICHE, SUGGESTED_NICHES } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
 import type { LandingData } from "@/lib/landing.server";
 import { formatDateBR, formatInt, slugify, type OfferCardData } from "@/lib/offers";
+import { savePendingIdea } from "@/lib/pending-idea";
 import { analysisSteps, joinAnd, knownNiches, resolveNiche, samplesForNiche } from "@/lib/search";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ import { Composer, SuggestionChips } from "@/components/product/composer";
 import { PlatformBadge, PriceRow } from "@/components/product/offer-card";
 import { StatTile } from "@/components/product/states";
 import { activeAdsLabel } from "@/lib/scale-tier";
+import { LegalLinks } from "@/components/product/legal-links";
 import { TopNav } from "@/components/product/top-nav";
 import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
 
@@ -204,16 +206,23 @@ export function LandingPage({
   async function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const resolved = resolveNiche(trimmed, catalog);
-    const slug = slugify(resolved ?? trimmed);
+    const idea = (resolveNiche(trimmed, catalog) ?? trimmed).slice(0, 80);
+    savePendingIdea(idea);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session) {
+        await navigate({
+          to: "/app",
+          search: { aba: "busca", nicho: idea },
+        });
+        return;
+      }
       await navigate({
-        to: sessionData.session ? "/app" : "/auth",
-        search: { nicho: slug },
+        to: "/auth",
+        search: { nicho: idea, modo: "criar" },
       });
     } catch {
-      await navigate({ to: "/auth", search: { nicho: slug } });
+      await navigate({ to: "/auth", search: { nicho: idea, modo: "criar" } });
     }
   }
 
@@ -319,6 +328,7 @@ export function LandingPage({
         <div className="mx-auto flex max-w-[1120px] flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <Wordmark />
           <p className="text-sm text-fg-muted">Dados da Biblioteca de Anúncios pública da Meta.</p>
+          <LegalLinks className="text-sm text-fg-muted" />
           <p className="type-caption text-fg-muted">{new Date().getFullYear()}</p>
         </div>
       </footer>

@@ -175,6 +175,34 @@ describe("low balance search", () => {
     expect(screen.getByPlaceholderText("Digite um nicho, produto ou ideia...")).toHaveFocus();
     expect(screen.queryByText(/tokens/)).not.toBeInTheDocument();
   });
+
+  it("focuses Começar mineração when the landing idea is already filled", () => {
+    const onLaunch = vi.fn();
+    render(
+      <SearchBox
+        idea="velas aromáticas"
+        balance={100}
+        balanceReady
+        canAfford
+        cap={100}
+        starting={false}
+        error={null}
+        idle
+        handoff
+        onIdea={() => {}}
+        onLaunch={onLaunch}
+        onNeedTokens={() => {}}
+      />,
+    );
+    const start = screen.getByRole("button", { name: "Começar mineração" });
+    expect(start).toHaveFocus();
+    expect(screen.getByDisplayValue("velas aromáticas")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Modo de mineração: Minely Pulse · até 100" }),
+    ).toBeInTheDocument();
+    fireEvent.click(start);
+    expect(onLaunch).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("token ring loading", () => {
