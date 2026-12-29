@@ -2064,15 +2064,6 @@
   background:
     radial-gradient(520px 360px at 12% 8%, rgba(91, 140, 255, 0.09), transparent 62%),
     radial-gradient(480px 320px at 88% 18%, rgba(64, 220, 255, 0.035), transparent 64%);
-  animation: mesh-drift 32s ease-in-out infinite alternate;
-}
-@keyframes mesh-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, -20px, 0);
-  }
 }
 .site-header {
   transition:
