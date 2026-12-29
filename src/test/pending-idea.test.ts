@@ -50,13 +50,6 @@ describe("legal and prerender config", () => {
       "/reembolso",
       "/contato",
     ]);
-    expect(PRERENDER_ROUTES).toEqual([
-      "/",
-      "/auth",
-      "/termos",
-      "/privacidade",
-      "/reembolso",
-      "/contato",
-    ]);
+    expect(PRERENDER_ROUTES).toEqual(["/", "/auth"]);
   });
 });

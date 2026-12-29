@@ -15,7 +15,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("matches the public legal pages", () => {
+  it("keeps the legal route files registered even while the pages are held back", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     for (const path of ["/termos", "/privacidade", "/reembolso", "/contato"]) {
       const matches = router.matchRoutes(path);

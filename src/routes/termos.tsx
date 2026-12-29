@@ -3,8 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, LegalSection } from "@/components/product/legal-page";
 import { BRAND_NAME } from "@/config/brand";
 import { FORUM_CITY, LEGAL_ID, LEGAL_NAME, SITE_DOMAIN, SUPPORT_EMAIL } from "@/config/legal";
+import { requireLegalPages } from "@/lib/legal-pages";
 
 export const Route = createFileRoute("/termos")({
+  beforeLoad: requireLegalPages,
   head: () => ({
     meta: [
       { title: `Termos de Uso — ${BRAND_NAME}` },

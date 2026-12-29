@@ -3,8 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, LegalSection } from "@/components/product/legal-page";
 import { BRAND_NAME } from "@/config/brand";
 import { SUPPORT_EMAIL } from "@/config/legal";
+import { requireLegalPages } from "@/lib/legal-pages";
 
 export const Route = createFileRoute("/reembolso")({
+  beforeLoad: requireLegalPages,
   head: () => ({
     meta: [
       { title: `Política de Reembolso — ${BRAND_NAME}` },

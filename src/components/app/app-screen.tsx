@@ -17,6 +17,7 @@ import { LegalLinks } from "@/components/product/legal-links";
 
 import { Wordmark } from "@/components/product/ui";
 import { BRAND_NAME } from "@/config/brand";
+import { LEGAL_PAGES_ENABLED } from "@/config/legal";
 import { supabase } from "@/integrations/supabase/client";
 import {
   fetchHotOffers,
@@ -354,9 +355,11 @@ export function AppScreen({
       {tokensOpen && (
         <TokensModal balance={balance} capacity={capacity} onClose={() => setTokensOpen(false)} />
       )}
-      <footer className="mx-auto mt-10 w-full max-w-[1280px] px-4 pb-8 md:px-8">
-        <LegalLinks className="text-sm text-fg-muted" />
-      </footer>
+      {LEGAL_PAGES_ENABLED && (
+        <footer className="mx-auto mt-10 w-full max-w-[1280px] px-4 pb-8 md:px-8">
+          <LegalLinks className="text-sm text-fg-muted" />
+        </footer>
+      )}
     </div>
   );
 }

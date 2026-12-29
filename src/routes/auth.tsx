@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Aurora, primaryClass, Wordmark } from "@/components/product/ui";
 import { SessionGate } from "@/components/product/session-gate";
 import { BRAND_NAME } from "@/config/brand";
+import { LEGAL_PAGES_ENABLED } from "@/config/legal";
 import { supabase } from "@/integrations/supabase/client";
 import {
   authCallbackMessage,
@@ -502,7 +503,7 @@ function AuthPage() {
                 <button type="submit" className={primaryClass} disabled={pending}>
                   {pending ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta grátis"}
                 </button>
-                {mode === "criar" && (
+                {mode === "criar" && LEGAL_PAGES_ENABLED && (
                   <p className="text-center text-sm text-fg-muted">
                     Ao criar sua conta você concorda com os{" "}
                     <Link
