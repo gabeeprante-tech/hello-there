@@ -1,7 +1,5 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-import { demoStepLabel, demoStepTime } from "@/lib/demo-progress";
-
 /**
  * Real Meta Ads Library capture, 14 Dec 2026, US, "online course".
  * The sheet is tiled and flies past. Numbers update in one place.
@@ -259,10 +257,8 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
   const scanRef = useRef<HTMLElement>(null);
   const adsRef = useRef<HTMLElement>(null);
   const secRef = useRef<HTMLElement>(null);
-  const seekRef = useRef<number | null>(null);
   const [armed, setArmed] = useState(false);
   const [live, setLive] = useState(false);
-  const [step, setStep] = useState(0);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -289,16 +285,10 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
     const el = frameRef.current;
     let raf = 0;
     let last = 0;
-    let shown = -1;
     let cycle = Number(el?.dataset["cycle"] ?? "0");
-    let origin = performance.now();
+    const origin = performance.now();
 
     const stepFrame = (now: number) => {
-      if (seekRef.current != null) {
-        origin = now - seekRef.current;
-        seekRef.current = null;
-        last = 0;
-      }
       const t = (now - origin) % LOOP_MS;
       const wrapped = last > 0 && t < last;
       if (wrapped) {
@@ -327,10 +317,6 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
       const [whole = "0", frac = "0"] = timeLabel.split(",");
       paintReels(timeWholeRef.current, Number(whole), 1);
       paintReels(timeFracRef.current, Number(frac), 1);
-      if (wins !== shown) {
-        shown = wins;
-        setStep(wins);
-      }
       const scan = `${String(Math.max(wins, 1)).padStart(2, "0")}/${String(SNAPS.length).padStart(2, "0")}`;
       if (scanRef.current) scanRef.current.textContent = `SCAN ${scan}`;
       const ads = wins > 0 ? (CHIPS[(wins - 1) % CHIPS.length]?.n ?? "0") : "0";
@@ -364,14 +350,6 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
     raf = requestAnimationFrame(stepFrame);
     return () => cancelAnimationFrame(raf);
   }, [live]);
-
-  function jumpTo(next: number) {
-    const clamped = Math.max(0, Math.min(SNAPS.length, next));
-    seekRef.current = demoStepTime(clamped, SNAPS);
-    setStep(clamped);
-    setArmed(true);
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setLive(true);
-  }
 
   return (
     <div
@@ -490,19 +468,6 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
           <div className="library-bar" aria-hidden="true">
             <span className="library-thumb" />
           </div>
-        </div>
-        <div className="demo-scrub">
-          <span className="demo-scrub-count">{demoStepLabel(step, SNAPS.length)}</span>
-          <input
-            className="demo-scrub-range"
-            type="range"
-            min={0}
-            max={SNAPS.length}
-            step={1}
-            value={step}
-            aria-label="Etapa da demonstração"
-            onChange={(event) => jumpTo(Number(event.target.value))}
-          />
         </div>
       </figure>
       <div className="agent-field" aria-hidden="true">

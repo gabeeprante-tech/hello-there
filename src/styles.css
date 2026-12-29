@@ -2567,50 +2567,6 @@
   bottom: 58px;
   left: 16px;
 }
-.demo-scrub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px 10px;
-  background: #101114;
-}
-.demo-scrub-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: rgba(245, 245, 247, 0.78);
-}
-.demo-scrub-range {
-  flex: 1;
-  height: 16px;
-  appearance: none;
-  background: transparent;
-}
-.demo-scrub-range::-webkit-slider-runnable-track {
-  height: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-}
-.demo-scrub-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 10px;
-  height: 10px;
-  margin-top: -4px;
-  border-radius: 999px;
-  background: #5b8cff;
-}
-.demo-scrub-range::-moz-range-track {
-  height: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-}
-.demo-scrub-range::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border: 0;
-  border-radius: 999px;
-  background: #5b8cff;
-}
 .mining-panel .hud-cross {
   opacity: 0.36;
 }
