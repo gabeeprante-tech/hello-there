@@ -415,10 +415,6 @@ export function MiningTelemetry({
 
   return (
     <div className="mining-panel relative isolate mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-3">
-      <span className="hud-cross hud-cross-tl" aria-hidden="true" />
-      <span className="hud-cross hud-cross-tr" aria-hidden="true" />
-      <span className="hud-cross hud-cross-bl" aria-hidden="true" />
-      <span className="hud-cross hud-cross-br" aria-hidden="true" />
       <div className="flex items-center justify-between gap-3 text-sm text-fg-secondary">
         <span>{status === "queued" ? "Na fila" : "Minerando…"}</span>
         {!indeterminate && (

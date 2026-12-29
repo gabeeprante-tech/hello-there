@@ -82,6 +82,17 @@ const CHIPS = [
   { name: "Auto", n: "41", color: "#FB7185" },
 ] as const;
 
+const FLOAT_CARDS = [
+  {
+    image: "/feed-preview/bento-renda-extra-ia.webp",
+    label: "Renda extra com IA",
+  },
+  {
+    image: "/feed-preview/bento-croche-artesanal.webp",
+    label: "Crochê para renda extra",
+  },
+] as const;
+
 const CAPTURES = [
   "🔥 HOT · 485 ativos",
   "✓ Kiwify · R$ 197",
@@ -255,10 +266,11 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
   const timeWholeRef = useRef<HTMLElement>(null);
   const timeFracRef = useRef<HTMLElement>(null);
   const scanRef = useRef<HTMLElement>(null);
-  const adsRef = useRef<HTMLElement>(null);
-  const secRef = useRef<HTMLElement>(null);
   const [armed, setArmed] = useState(false);
   const [live, setLive] = useState(false);
+  const [floats, setFloats] = useState<
+    { id: string; image: string; label: string; slot: number }[]
+  >([]);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -319,15 +331,27 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
       paintReels(timeFracRef.current, Number(frac), 1);
       const scan = `${String(Math.max(wins, 1)).padStart(2, "0")}/${String(SNAPS.length).padStart(2, "0")}`;
       if (scanRef.current) scanRef.current.textContent = `SCAN ${scan}`;
-      const ads = wins > 0 ? (CHIPS[(wins - 1) % CHIPS.length]?.n ?? "0") : "0";
-      if (adsRef.current) adsRef.current.textContent = `ADS ATIVOS ${ads}`;
-      const seconds = Math.min(99, Math.floor(t / 1000));
-      if (secRef.current) {
-        secRef.current.textContent = `00:${String(seconds).padStart(2, "0")} SEC`;
-      }
       if (el) {
         const prevWins = Number(el.dataset["found"] ?? "0");
         el.dataset["found"] = String(wins);
+        if (wins !== prevWins) {
+          if (wins === 0) {
+            setFloats([]);
+          } else if (wins > prevWins) {
+            const card = FLOAT_CARDS[(wins - 1) % FLOAT_CARDS.length] ?? FLOAT_CARDS[0];
+            setFloats((prev) =>
+              [
+                ...prev,
+                {
+                  id: `${cycle}-${wins}`,
+                  image: card.image,
+                  label: card.label,
+                  slot: (wins - 1) % 5,
+                },
+              ].slice(-5),
+            );
+          }
+        }
         let lock = "";
         for (let index = SNAPS.length - 1; index >= 0; index -= 1) {
           const snap = SNAPS[index] ?? 0;
@@ -401,18 +425,8 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
           </span>
         </div>
         <div className="hud-frame" aria-hidden="true">
-          <i className="hud-cross hud-cross-tl" />
-          <i className="hud-cross hud-cross-tr" />
-          <i className="hud-cross hud-cross-bl" />
-          <i className="hud-cross hud-cross-br" />
           <span className="hud-micro hud-micro-tl" ref={scanRef}>
             SCAN 01/08
-          </span>
-          <span className="hud-micro hud-micro-tr" ref={adsRef}>
-            ADS ATIVOS 0
-          </span>
-          <span className="hud-micro hud-micro-bl" ref={secRef}>
-            00:00 SEC
           </span>
         </div>
         <div className="library-stage">
@@ -470,6 +484,14 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
           </div>
         </div>
       </figure>
+      <div className="float-stage" aria-hidden="true">
+        {floats.map((card) => (
+          <figure key={card.id} className={`float-card float-slot-${card.slot}`}>
+            <img src={card.image} alt="" width={720} height={960} />
+            <figcaption>{card.label}</figcaption>
+          </figure>
+        ))}
+      </div>
       <div className="agent-field" aria-hidden="true">
         {AGENTS.map((agent, index) => (
           <div
