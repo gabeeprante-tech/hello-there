@@ -559,6 +559,41 @@
 .section-sub {
   text-wrap: balance;
 }
+.landing-proof {
+  padding-block: 8px 8px;
+}
+.landing-proof-card {
+  min-height: 168px;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  padding: 18px;
+}
+.landing-proof-skeleton {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--surface-1) 88%, transparent),
+    color-mix(in srgb, var(--surface-2) 70%, transparent),
+    color-mix(in srgb, var(--surface-1) 88%, transparent)
+  );
+  background-size: 200% 100%;
+}
+.landing-proof-offer {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.landing-proof-thumb {
+  width: 72px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #111318;
+}
+.landing-proof-thumb-empty {
+  border: 1px solid var(--hairline);
+}
 .demo-title {
   font-size: clamp(28px, 3.1vw, 40px);
   line-height: 1.08;

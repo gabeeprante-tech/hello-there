@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { LandingPage } from "@/components/landing/landing-page";
-import { SessionGate } from "@/components/product/session-gate";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/config/brand";
 import type { LandingData } from "@/lib/landing.server";
 import { landingQuery, sessionQuery } from "@/lib/queries";
@@ -49,6 +48,5 @@ function Home() {
     }
   }, [navigate, session.data, session.isFetched]);
 
-  if (session.data) return <SessionGate />;
   return <LandingPage data={data} nicho={search.nicho} record={search.rec === "1"} />;
 }

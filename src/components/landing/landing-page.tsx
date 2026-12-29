@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { AdsLibraryDemo } from "@/components/landing/ads-library-demo";
 import { FilmGrain } from "@/components/product/film-grain";
 import { LandingBento } from "@/components/landing/landing-bento";
+import { LandingProofBlock } from "@/components/landing/landing-proof";
 import { ScaleTierBadge } from "@/components/app/scale-tier-badge";
 import { Composer, SuggestionChips } from "@/components/product/composer";
 import { PlatformBadge, PriceRow } from "@/components/product/offer-card";
@@ -281,7 +282,7 @@ export function LandingPage({
             </div>
             <SuggestionChips className="hero-chips md:mt-4" active={view.niche} onSelect={onChip} />
             <p className="mt-4 text-xs text-fg-muted md:text-sm">
-              100 tokens grátis ao criar conta · Sem cartão · Preço conferido no checkout
+              Comece grátis com 100 tokens · sem cartão
             </p>
           </div>
         </section>
@@ -303,6 +304,8 @@ export function LandingPage({
             <AdsLibraryDemo query={view.niche} />
           </div>
         </section>
+
+        <LandingProofBlock />
 
         <Stats run={data.run} />
         <LandingBento />
@@ -680,6 +683,7 @@ function FinalCta() {
         <Link to="/auth" search={{ modo: "criar" }} className={`${primaryClass} mt-10`}>
           Criar conta grátis — 100 tokens inclusos
         </Link>
+        <p className="mt-3 text-sm text-fg-muted">Comece grátis com 100 tokens · sem cartão</p>
       </div>
     </section>
   );
