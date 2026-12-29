@@ -113,6 +113,16 @@ export function slugify(text: string | null | undefined): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** Json from runs.niche_counts into a plain map. Empty or invalid values become null. */
+export function toNicheCounts(value: unknown): Record<string, number> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const counts: Record<string, number> = {};
+  for (const [name, count] of Object.entries(value)) {
+    if (typeof count === "number" && Number.isFinite(count)) counts[name] = count;
+  }
+  return Object.keys(counts).length > 0 ? counts : null;
+}
+
 /** The count of offers in a niche from runs.niche_counts; null when unknown. */
 export function nicheCount(
   counts: Record<string, number> | null | undefined,

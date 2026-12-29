@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 32" fill="none">
+  <title>Minely lockup B</title>
+  <rect x="4" y="18" width="6" height="8" rx="1.5" fill="#5B8CFF" fill-opacity=".4"/>
+  <rect x="13" y="12" width="6" height="14" rx="1.5" fill="#5B8CFF" fill-opacity=".7"/>
+  <rect x="22" y="5" width="6" height="21" rx="1.5" fill="#5B8CFF"/>
+  <text x="42" y="22" fill="currentColor" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="-0.4">Minely</text>
+</svg>

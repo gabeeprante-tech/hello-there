@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+  <rect width="800" height="1000" fill="#182028"/>
+  <circle cx="500" cy="320" r="150" fill="#818cf8" fill-opacity="0.3"/>
+  <text x="64" y="820" fill="#f5f5f7" font-size="54" font-family="sans-serif">Peças</text>
+</svg>

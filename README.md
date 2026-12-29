@@ -1,6 +1,8 @@
-# Hello There
+# Minely
 
-oi
+Landing, autenticação e mineração ao vivo.
+
+Os textos de `/termos`, `/privacidade`, `/reembolso` e `/contato` são um rascunho em português e ficam ocultos enquanto `LEGAL_PAGES_ENABLED` for false. Troque os placeholders em `src/config/legal.ts`, peça revisão de um advogado e só então ligue a flag.
 
 This project was built with [Lovable](https://lovable.dev).
 
