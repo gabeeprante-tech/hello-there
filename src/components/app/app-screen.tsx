@@ -12,6 +12,7 @@ import { SearchHistory } from "@/components/app/search-history";
 import { ArrowUp, Cake, Dog, HeartPulse, Scissors } from "lucide-react";
 
 import { ModePicker } from "@/components/app/mode-picker";
+import { FilmGrain } from "@/components/product/film-grain";
 
 import { Wordmark } from "@/components/product/ui";
 import { BRAND_NAME } from "@/config/brand";
@@ -193,7 +194,8 @@ export function AppScreen({
   }
 
   return (
-    <div className="min-h-svh max-w-full overflow-x-clip bg-bg text-fg">
+    <div className="relative min-h-svh max-w-full overflow-x-clip bg-bg text-fg">
+      <FilmGrain />
       <header className="sticky top-0 z-30 max-w-full border-b border-hairline bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-3 md:gap-3 md:px-8">
           <div className="min-w-0 shrink">

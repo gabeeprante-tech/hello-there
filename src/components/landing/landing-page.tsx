@@ -18,6 +18,7 @@ import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { cn } from "@/lib/utils";
 
 import { AdsLibraryDemo } from "@/components/landing/ads-library-demo";
+import { FilmGrain } from "@/components/product/film-grain";
 import { LandingBento } from "@/components/landing/landing-bento";
 import { ScaleTierBadge } from "@/components/app/scale-tier-badge";
 import { Composer, SuggestionChips } from "@/components/product/composer";
@@ -213,10 +214,12 @@ export function LandingPage({
   return (
     <div className="page-shell min-h-svh bg-bg text-fg">
       <div className="page-mesh" aria-hidden="true" />
+      <FilmGrain />
       <TopNav />
       <main className="relative z-[1]">
         <section className="hero-screen relative flex min-h-[100svh] flex-col justify-center">
           <Aurora />
+          <div className="hero-halo" aria-hidden="true" />
           <div className="hero-copy relative z-10 flex w-full flex-col items-center page-x text-center">
             <p className="live-pill">
               <span

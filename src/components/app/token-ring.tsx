@@ -52,6 +52,8 @@ export function TokenRingButton({
       title={loading ? undefined : label}
       className="group relative grid min-h-10 min-w-10 place-items-center rounded-full"
     >
+      <span className="orb-halo orb-halo-cyan" aria-hidden="true" />
+      <span className="orb-halo orb-halo-red" aria-hidden="true" />
       <svg
         width={SIZE}
         height={SIZE}

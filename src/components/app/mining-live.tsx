@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Volume2, VolumeX } from "lucide-react";
 
 import { AgentDesk } from "@/components/app/agent-desk";
 import { ModeBadge } from "@/components/app/mode-picker";
 import { TokenMeter, TokenReceipt } from "@/components/app/token-meter";
 import { jobModeLabel, reservedTokens } from "@/lib/job-tokens";
+import { playOfferCue, readOfferSoundPref, writeOfferSoundPref } from "@/lib/offer-sound";
 import { OfferTile } from "@/components/app/offer-tile";
 import { ghostClass } from "@/components/product/ui";
 import { formatInt } from "@/lib/offers";
@@ -65,6 +66,12 @@ export function MiningLive({
   const [cancelRequested, setCancelRequested] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const seenFinal = useRef(new Set<string>());
+  const heardOffers = useRef<Set<string> | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
+
+  useEffect(() => {
+    setSoundOn(readOfferSoundPref());
+  }, []);
 
   const liveOffers = useMemo(() => {
     return offers
@@ -72,6 +79,18 @@ export function MiningLive({
       .filter((offer): offer is NonNullable<typeof offer> => offer != null)
       .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
   }, [offers]);
+
+  useEffect(() => {
+    if (heardOffers.current == null) {
+      heardOffers.current = new Set(liveOffers.map((offer) => offer.page_id));
+      return;
+    }
+    for (const offer of liveOffers) {
+      if (heardOffers.current.has(offer.page_id)) continue;
+      heardOffers.current.add(offer.page_id);
+      playOfferCue((offer.active_ads ?? 0) >= 300, soundOn);
+    }
+  }, [liveOffers, soundOn]);
 
   const counters = countersFrom(events, liveOffers.length);
   const active = isActiveStatus(job.status);
@@ -238,6 +257,25 @@ export function MiningLive({
             <button
               type="button"
               className={ghostClass}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? "Desligar som das ofertas" : "Ligar som das ofertas"}
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                writeOfferSoundPref(next);
+              }}
+            >
+              {soundOn ? (
+                <Volume2 aria-hidden="true" className="size-4" />
+              ) : (
+                <VolumeX aria-hidden="true" className="size-4" />
+              )}
+            </button>
+          )}
+          {active && (
+            <button
+              type="button"
+              className={ghostClass}
               onClick={() => void cancel()}
               disabled={cancelLocked}
             >
@@ -377,6 +415,10 @@ export function MiningTelemetry({
 
   return (
     <div className="mining-panel relative isolate mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-3">
+      <span className="hud-cross hud-cross-tl" aria-hidden="true" />
+      <span className="hud-cross hud-cross-tr" aria-hidden="true" />
+      <span className="hud-cross hud-cross-bl" aria-hidden="true" />
+      <span className="hud-cross hud-cross-br" aria-hidden="true" />
       <div className="flex items-center justify-between gap-3 text-sm text-fg-secondary">
         <span>{status === "queued" ? "Na fila" : "Minerando…"}</span>
         {!indeterminate && (
