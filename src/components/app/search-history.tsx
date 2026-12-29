@@ -4,6 +4,7 @@ import { ModeBadge } from "@/components/app/mode-picker";
 import { TokenMeter, TokenReceipt } from "@/components/app/token-meter";
 import { jobModeLabel } from "@/lib/job-tokens";
 import { isActiveStatus, statusLabel, type MySearch } from "@/lib/minely";
+import { honestMiningProgress } from "@/lib/mining-progress";
 import { cn } from "@/lib/utils";
 
 function when(value: string | null): string {
@@ -60,7 +61,8 @@ export function SearchHistory({
 
       <ul className="mt-6 grid gap-3">
         {searches.map((search) => {
-          const percent = Math.max(0, Math.min(100, search.percent ?? 0));
+          const progress = honestMiningProgress({ job: search });
+          const percent = progress.percent;
           const active = isActiveStatus(search.status);
           return (
             <li key={search.id}>

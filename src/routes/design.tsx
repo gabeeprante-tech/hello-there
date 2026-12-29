@@ -261,6 +261,9 @@ function DesignPage() {
               percent={28}
               indeterminate={false}
               queued={false}
+              phaseLabel="Varrendo a Biblioteca de Anúncios · 6 buscas"
+              elapsedLabel="4 min 06 s"
+              estimateLabel="costuma levar 8–20 min"
             />
           </div>
         </section>

@@ -31,6 +31,12 @@ import {
 } from "@/lib/minely";
 import { supabase } from "@/integrations/supabase/client";
 import { agentBoard } from "@/lib/agent-board";
+import {
+  formatElapsed,
+  honestMiningProgress,
+  MINING_ESTIMATE,
+  MINING_LEAVE_TAB,
+} from "@/lib/mining-progress";
 import { cn } from "@/lib/utils";
 
 const EMPTY: SearchCounters = { searches: 0, advertisers: 0, pages: 0, offers: 0 };
@@ -68,6 +74,7 @@ export function MiningLive({
   const seenFinal = useRef(new Set<string>());
   const heardOffers = useRef<Set<string> | null>(null);
   const [soundOn, setSoundOn] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     setSoundOn(readOfferSoundPref());
@@ -96,9 +103,23 @@ export function MiningLive({
   const active = isActiveStatus(job.status);
   const isCancelRequested = cancelRequested || Boolean(job.cancel_requested);
   const cancelLocked = active && (cancelling || isCancelRequested);
-  const percent = job.percent ?? 0;
-  const indeterminate = active && (events.length === 0 || percent <= 0);
+  const progress = honestMiningProgress({
+    job,
+    events,
+    counters,
+    offerCount: liveOffers.length,
+  });
+  const percent = progress.percent;
+  const indeterminate =
+    active && events.length === 0 && (job.pages_audited ?? 0) <= 0 && liveOffers.length === 0;
+  const elapsed = formatElapsed(job.started_at ?? job.created_at, now);
   const steps = miningPipeline(job.status, events, counters);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active, job.id]);
   const terms = miningTerms(events);
   const stream = [...events].slice(-3).reverse();
 
@@ -299,6 +320,9 @@ export function MiningLive({
           percent={percent}
           indeterminate={indeterminate}
           queued={job.status === "queued" || events.length === 0}
+          phaseLabel={progress.label}
+          elapsedLabel={elapsed}
+          estimateLabel={MINING_ESTIMATE}
         />
       )}
       {job.status === "done" && (
@@ -332,11 +356,7 @@ export function MiningLive({
         </div>
       )}
       {notice && <p className="mt-2 text-sm text-fg-secondary">{notice}</p>}
-      {active && (
-        <p className="mt-2 text-sm text-fg-secondary">
-          A mineração continua em segundo plano enquanto você explora o feed.
-        </p>
-      )}
+      {active && <p className="mt-2 text-sm text-fg-secondary">{MINING_LEAVE_TAB}</p>}
 
       {error && <p className="mt-4 text-sm text-warning">{friendlyJobError(error)}</p>}
       {job.error && <p className="mt-4 text-sm text-warning">{friendlyJobError(job.error)}</p>}
@@ -391,6 +411,9 @@ export function MiningTelemetry({
   percent,
   indeterminate,
   queued,
+  phaseLabel,
+  elapsedLabel,
+  estimateLabel,
 }: {
   status: string | null;
   idea?: string | null;
@@ -404,6 +427,9 @@ export function MiningTelemetry({
   percent: number;
   indeterminate: boolean;
   queued: boolean;
+  phaseLabel?: string;
+  elapsedLabel?: string;
+  estimateLabel?: string;
 }) {
   const metrics = [
     { label: "Buscas", value: counters.searches },
@@ -415,12 +441,21 @@ export function MiningTelemetry({
 
   return (
     <div className="mining-panel relative isolate mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d11] p-3">
-      <div className="flex items-center justify-between gap-3 text-sm text-fg-secondary">
-        <span>{status === "queued" ? "Na fila" : "Minerando…"}</span>
+      <div className="flex items-start justify-between gap-3 text-sm text-fg-secondary">
+        <span className="min-w-0 text-fg">
+          {phaseLabel ?? (status === "queued" ? "Na fila" : "Minerando…")}
+        </span>
         {!indeterminate && (
-          <span className="type-num text-fg">{formatInt(Math.round(percent))}%</span>
+          <span className="type-num shrink-0 text-fg">{formatInt(Math.round(percent))}%</span>
         )}
       </div>
+      {(elapsedLabel || estimateLabel) && (
+        <p className="mt-1 text-xs text-fg-muted">
+          {elapsedLabel ? `Há ${elapsedLabel}` : null}
+          {elapsedLabel && estimateLabel ? " · " : null}
+          {estimateLabel}
+        </p>
+      )}
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
         {indeterminate ? (
           <div className="mining-shimmer h-full w-1/3 rounded-full bg-accent" />

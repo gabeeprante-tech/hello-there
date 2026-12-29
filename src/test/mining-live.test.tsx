@@ -146,6 +146,33 @@ describe("mining telemetry", () => {
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
     expect(screen.queryByText("Buscas feitas")).not.toBeInTheDocument();
   });
+
+  it("shows the real phase label, elapsed time, and estimate instead of a parked 99%", () => {
+    render(
+      <MiningTelemetry
+        status="running"
+        steps={miningPipeline(
+          "running",
+          [event({ seq: 3, type: "landing_progress", payload: { pages: 14, pages_total: 20 } })],
+          { searches: 6, advertisers: 2, pages: 14, offers: 0 },
+        )}
+        terms={[]}
+        counters={{ searches: 6, advertisers: 2, pages: 14, offers: 0 }}
+        events={[]}
+        percent={68}
+        indeterminate={false}
+        queued={false}
+        phaseLabel="Auditando páginas de destino · 14 de ~20"
+        elapsedLabel="4 min 06 s"
+        estimateLabel="costuma levar 8–20 min"
+      />,
+    );
+    expect(screen.getByText("Auditando páginas de destino · 14 de ~20")).toBeInTheDocument();
+    expect(screen.getByText("Há 4 min 06 s · costuma levar 8–20 min")).toBeInTheDocument();
+    expect(screen.getByText("68%")).toBeInTheDocument();
+    expect(screen.queryByText("99%")).not.toBeInTheDocument();
+    expect(screen.getByText("Mesa de agentes")).toBeInTheDocument();
+  });
 });
 
 describe("cancel search", () => {
@@ -178,6 +205,30 @@ describe("cancel search", () => {
     expect(button).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Cancelar busca" })).not.toBeInTheDocument();
     expect(screen.getByText("Cancelando mineração…")).toBeInTheDocument();
+  });
+
+  it("does not park the live bar at 99% and tells the user they can leave the tab", async () => {
+    render(
+      <MiningLive
+        job={job({ percent: 99, pages_audited: 14, started_at: "2026-12-29T10:00:00.000Z" })}
+        onBrowse={() => {}}
+        onRetry={() => {}}
+        onNewSearch={() => {}}
+        onChanged={() => {}}
+      />,
+    );
+    expect(
+      await screen.findByText(/Auditando páginas de destino · 14 conferidas/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("99%")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Pode fechar ou trocar de aba — sua mineração continua e os resultados ficam salvos em Minhas buscas",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/costuma levar 8–20 min/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar busca" })).toBeInTheDocument();
+    expect(screen.getByText("Mesa de agentes")).toBeInTheDocument();
   });
 });
 
