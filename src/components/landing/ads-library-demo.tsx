@@ -1,5 +1,12 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
+import {
+  DEMO_CREATIVES,
+  nextDemoCreative,
+  shuffleCreatives,
+  type DemoCreative,
+} from "@/lib/demo-creatives";
+
 /**
  * Real Meta Ads Library capture, 14 Dec 2026, US, "online course".
  * The sheet is tiled and flies past. Numbers update in one place.
@@ -80,17 +87,6 @@ const CHIPS = [
   { name: "Fitness", n: "39", color: "#F0C36A" },
   { name: "Pets", n: "22", color: "#34D399" },
   { name: "Auto", n: "41", color: "#FB7185" },
-] as const;
-
-const FLOAT_CARDS = [
-  {
-    image: "/feed-preview/bento-renda-extra-ia.webp",
-    label: "Renda extra com IA",
-  },
-  {
-    image: "/feed-preview/bento-croche-artesanal.webp",
-    label: "Crochê para renda extra",
-  },
 ] as const;
 
 const CAPTURES = [
@@ -268,8 +264,11 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
   const scanRef = useRef<HTMLElement>(null);
   const [armed, setArmed] = useState(false);
   const [live, setLive] = useState(false);
+  const deckRef = useRef<DemoCreative[]>(shuffleCreatives(DEMO_CREATIVES));
+  const cursorRef = useRef(0);
+  const nicheRef = useRef<string | null>(null);
   const [floats, setFloats] = useState<
-    { id: string; image: string; label: string; slot: number }[]
+    { id: string; image: string; niche: string; tier: string; slot: number }[]
   >([]);
 
   useEffect(() => {
@@ -337,19 +336,33 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
         if (wins !== prevWins) {
           if (wins === 0) {
             setFloats([]);
+            nicheRef.current = null;
           } else if (wins > prevWins) {
-            const card = FLOAT_CARDS[(wins - 1) % FLOAT_CARDS.length] ?? FLOAT_CARDS[0];
-            setFloats((prev) =>
-              [
+            setFloats((prev) => {
+              const visible = prev.map((card) => card.image);
+              const picked = nextDemoCreative(
+                deckRef.current,
+                cursorRef.current,
+                visible,
+                nicheRef.current,
+              );
+              cursorRef.current = picked.cursor;
+              if (cursorRef.current >= deckRef.current.length) {
+                deckRef.current = shuffleCreatives(DEMO_CREATIVES);
+                cursorRef.current = 0;
+              }
+              nicheRef.current = picked.creative.niche;
+              return [
                 ...prev,
                 {
                   id: `${cycle}-${wins}`,
-                  image: card.image,
-                  label: card.label,
+                  image: picked.creative.image,
+                  niche: picked.creative.niche,
+                  tier: picked.creative.tier,
                   slot: (wins - 1) % 5,
                 },
-              ].slice(-5),
-            );
+              ].slice(-5);
+            });
           }
         }
         let lock = "";
@@ -374,6 +387,20 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
     raf = requestAnimationFrame(stepFrame);
     return () => cancelAnimationFrame(raf);
   }, [live]);
+
+  useEffect(() => {
+    if (!armed) return;
+    const visible = new Set(floats.map((card) => card.image));
+    let loaded = 0;
+    for (let step = 0; step < deckRef.current.length && loaded < 2; step += 1) {
+      const candidate = deckRef.current[(cursorRef.current + step) % deckRef.current.length];
+      if (!candidate || visible.has(candidate.image)) continue;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = candidate.image;
+      loaded += 1;
+    }
+  }, [armed, floats]);
 
   return (
     <div
@@ -487,8 +514,9 @@ export const AdsLibraryDemo = memo(function AdsLibraryDemo({ query }: { query: s
       <div className="float-stage" aria-hidden="true">
         {floats.map((card) => (
           <figure key={card.id} className={`float-card float-slot-${card.slot}`}>
-            <img src={card.image} alt="" width={720} height={960} />
-            <figcaption>{card.label}</figcaption>
+            <img src={card.image} alt="" width={600} height={800} loading="lazy" decoding="async" />
+            <span className="float-tier">{card.tier}</span>
+            <figcaption>{card.niche}</figcaption>
           </figure>
         ))}
       </div>

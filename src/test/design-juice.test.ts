@@ -1,6 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEMO_CREATIVES, nextDemoCreative, shuffleCreatives } from "@/lib/demo-creatives";
 import { playOfferCue, readOfferSoundPref, writeOfferSoundPref } from "@/lib/offer-sound";
+
+describe("demo creative pool", () => {
+  it("cycles ten niches without repeating the previous niche or an on-screen image", () => {
+    const deck = shuffleCreatives(DEMO_CREATIVES, () => 0.2);
+    expect(deck).toHaveLength(10);
+    const visible: string[] = [];
+    let cursor = 0;
+    let previous: string | null = null;
+    const niches: string[] = [];
+    for (let step = 0; step < 8; step += 1) {
+      const picked = nextDemoCreative(deck, cursor, visible, previous);
+      expect(picked.creative.niche).not.toBe(previous);
+      expect(visible).not.toContain(picked.creative.image);
+      niches.push(picked.creative.niche);
+      visible.push(picked.creative.image);
+      if (visible.length > 5) visible.shift();
+      previous = picked.creative.niche;
+      cursor = picked.cursor;
+    }
+    expect(new Set(niches).size).toBe(8);
+  });
+});
 
 describe("offer sound preference", () => {
   beforeEach(() => {

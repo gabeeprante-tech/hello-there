@@ -2547,6 +2547,17 @@
   aspect-ratio: 3 / 4;
   object-fit: cover;
 }
+.float-tier {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(8, 8, 10, 0.62);
+  color: #f5f5f7;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
 .float-card figcaption {
   padding: 4px 6px 5px;
   overflow: hidden;
