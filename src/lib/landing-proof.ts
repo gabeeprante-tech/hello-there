@@ -1,12 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
-import { getScaleTier } from "@/lib/scale-tier";
+
+export type LandingProofTier = "HOT" | "ESCALANDO";
 
 export type LandingProofOffer = {
-  niche: string | null;
-  offerName: string | null;
+  niche: string;
   activeAds: number;
   monthsRunning: number | null;
   daysRunning: number | null;
+  tier: LandingProofTier;
   seenAt: string;
   thumbUrl: string | null;
 };
@@ -36,6 +37,13 @@ function asThumb(value: unknown): string | null {
   return text && /^https?:\/\//.test(text) ? text : null;
 }
 
+function asTier(value: unknown, activeAds: number): LandingProofTier | null {
+  if (value === "HOT" || value === "ESCALANDO") return value;
+  if (activeAds >= 300) return "HOT";
+  if (activeAds >= 100) return "ESCALANDO";
+  return null;
+}
+
 export function parseLandingProof(value: unknown): LandingProof | null {
   const row = asRecord(value);
   if (!row) return null;
@@ -49,14 +57,14 @@ export function parseLandingProof(value: unknown): LandingProof | null {
     const activeAds = asCount(rawOffer["active_ads"]);
     const seenAt = asText(rawOffer["seen_at"]);
     const niche = asText(rawOffer["niche"]);
-    const offerName = asText(rawOffer["offer_name"]);
-    if (activeAds != null && seenAt && (niche || offerName) && getScaleTier(activeAds)) {
+    const tier = activeAds == null ? null : asTier(rawOffer["tier"], activeAds);
+    if (activeAds != null && activeAds >= 100 && seenAt && niche && tier) {
       offer = {
         niche,
-        offerName,
         activeAds,
         monthsRunning: asCount(rawOffer["months_running"]),
         daysRunning: asCount(rawOffer["days_running"]),
+        tier,
         seenAt,
         thumbUrl: asThumb(rawOffer["creative_thumb_url"]),
       };

@@ -10,8 +10,19 @@ const TIER_CLASS: Record<ScaleTierId, string> = {
   inicio: "border-white/10 bg-white/[0.03] text-fg-muted",
 };
 
-export function ScaleTierBadge({ activeAds }: { activeAds: number | null | undefined }) {
-  const tier = getScaleTier(activeAds);
+export function ScaleTierBadge({
+  activeAds,
+  tier: tierLabel,
+}: {
+  activeAds: number | null | undefined;
+  tier?: "HOT" | "ESCALANDO";
+}) {
+  const tier =
+    tierLabel === "HOT"
+      ? { id: "hot" as const, label: "HOT" }
+      : tierLabel === "ESCALANDO"
+        ? { id: "escalando" as const, label: "ESCALANDO" }
+        : getScaleTier(activeAds);
   if (!tier) return null;
   const Icon = tier.id === "hot" ? Flame : tier.id === "escalando" ? TrendingUp : Activity;
   return (
