@@ -4,6 +4,42 @@ export type DemoCreative = {
   tier: "HOT" | "ESCALANDO";
 };
 
+const decodedCreatives = new Map<string, HTMLImageElement>();
+let preloadStarted = false;
+
+export function cardCreativeSrc(image: string): string {
+  const file = image.split("/").pop() ?? image;
+  return `/feed-preview/card-${file}`;
+}
+
+export function isCreativeDecoded(image: string): boolean {
+  return decodedCreatives.has(cardCreativeSrc(image));
+}
+
+export async function decodeCreative(image: string): Promise<boolean> {
+  const src = cardCreativeSrc(image);
+  if (decodedCreatives.has(src)) return true;
+  if (typeof Image === "undefined") return false;
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+  try {
+    await img.decode();
+  } catch {
+    return false;
+  }
+  decodedCreatives.set(src, img);
+  return true;
+}
+
+export function preloadDemoCreatives(): void {
+  if (preloadStarted || typeof window === "undefined") return;
+  preloadStarted = true;
+  for (const creative of DEMO_CREATIVES) {
+    void decodeCreative(creative.image);
+  }
+}
+
 export const DEMO_CREATIVES: readonly DemoCreative[] = [
   { image: "/feed-preview/ugc-emagrecimento.webp", niche: "Emagrecimento", tier: "HOT" },
   { image: "/feed-preview/ugc-pets.webp", niche: "Pets", tier: "ESCALANDO" },
@@ -39,7 +75,8 @@ export function nextDemoCreative(
   cursor: number,
   visibleImages: readonly string[],
   previousNiche: string | null,
-): { creative: DemoCreative; cursor: number } {
+  ready?: (image: string) => boolean,
+): { creative: DemoCreative; cursor: number } | null {
   const visible = new Set(visibleImages);
   for (let step = 0; step < deck.length; step += 1) {
     const index = (cursor + step) % deck.length;
@@ -47,8 +84,10 @@ export function nextDemoCreative(
     if (!creative) continue;
     if (visible.has(creative.image)) continue;
     if (previousNiche && creative.niche === previousNiche) continue;
+    if (ready && !ready(creative.image)) continue;
     return { creative, cursor: index + 1 };
   }
+  if (ready) return null;
   const fallback = deck[cursor % deck.length] ?? DEMO_CREATIVES[0]!;
   return { creative: fallback, cursor: cursor + 1 };
 }

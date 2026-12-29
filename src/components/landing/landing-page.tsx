@@ -67,6 +67,7 @@ export function LandingPage({
   const [draft, setDraft] = useState<string | null>(null);
   const [motionOn, setMotionOn] = useState(false);
   const [pastDemo, setPastDemo] = useState(false);
+  const [endInView, setEndInView] = useState(false);
   const tokenRef = useRef(0);
   const demoRef = useRef<HTMLElement>(null);
   const runRef = useRef(data.run);
@@ -148,9 +149,23 @@ export function LandingPage({
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    const ends = [...document.querySelectorAll<HTMLElement>("#cta-final, footer")];
+    const visibleEnds = new Set<Element>();
+    const endObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visibleEnds.add(entry.target);
+          else visibleEnds.delete(entry.target);
+        }
+        setEndInView(visibleEnds.size > 0);
+      },
+      { threshold: 0.05 },
+    );
+    for (const node of ends) endObserver.observe(node);
     return () => {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      endObserver.disconnect();
     };
   }, []);
 
@@ -166,7 +181,7 @@ export function LandingPage({
           observer.unobserve(entry.target);
         }
       },
-      { threshold: 0.18 },
+      { threshold: 0.2 },
     );
     for (const node of nodes) {
       const rect = node.getBoundingClientRect();
@@ -281,7 +296,7 @@ export function LandingPage({
             <h2 className="demo-title mx-auto max-w-[22ch] text-center">
               Enquanto outros rolam abas, a IA varre milhares de anúncios.
             </h2>
-            <p className="mx-auto mt-3 max-w-[520px] text-center text-base text-fg-secondary">
+            <p className="section-sub mx-auto mt-3 max-w-[520px] text-center text-base text-fg-secondary">
               Você digita o nicho. Os agentes filtram ruído, conferem o checkout e rankeiam quem
               sustenta escala.
             </p>
@@ -307,7 +322,7 @@ export function LandingPage({
 
       <div
         className="dock-panel fixed inset-x-0 z-40 px-4 bottom-[calc(12px+env(safe-area-inset-bottom)+var(--kb,0px))] md:bottom-[calc(24px+var(--kb,0px))] md:px-8"
-        data-show={pastDemo ? "true" : "false"}
+        data-show={pastDemo && !endInView ? "true" : "false"}
       >
         <div className="pointer-events-none absolute inset-x-0 -top-16 h-16 bg-gradient-to-t from-bg to-transparent" />
         <div className="composer-stage relative mx-auto w-full max-w-[720px]">
@@ -428,7 +443,7 @@ function RealResults({
       <div className="mx-auto max-w-[760px]">
         <h2 className="type-h2 text-center">Ofertas reais, com data e fonte.</h2>
         {runDate && (
-          <p className="mt-4 text-center text-base text-fg-secondary">
+          <p className="section-sub mt-4 text-center text-base text-fg-secondary">
             Amostra da coleta de {formatDateBR(runDate)}.
           </p>
         )}
@@ -536,7 +551,7 @@ function Pricing() {
     <section id="precos" className="section-y reveal page-x">
       <div className="mx-auto max-w-[1120px]">
         <h2 className="type-h2 text-center">Planos</h2>
-        <p className="mx-auto mt-4 max-w-[62ch] text-center text-sm text-fg-secondary">
+        <p className="section-sub mx-auto mt-4 max-w-[62ch] text-center text-sm text-fg-secondary">
           25 base + 2 por página conferida + 5 por oferta validada · teto escolhível com devolução
           automática do que não usar
         </p>
@@ -658,7 +673,7 @@ function Faq({ known }: { known: string[] }) {
 
 function FinalCta() {
   return (
-    <section className="relative section-y overflow-hidden page-x">
+    <section id="cta-final" className="relative section-y overflow-hidden page-x">
       <Aurora size="sm" />
       <div className="relative mx-auto max-w-[760px] text-center">
         <h2 className="type-h2">Descubra as ofertas que estão imprimindo dinheiro agora.</h2>

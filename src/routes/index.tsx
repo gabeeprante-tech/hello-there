@@ -49,6 +49,6 @@ function Home() {
     }
   }, [navigate, session.data, session.isFetched]);
 
-  if (!session.isFetched || session.data) return <SessionGate />;
+  if (session.data) return <SessionGate />;
   return <LandingPage data={data} nicho={search.nicho} record={search.rec === "1"} />;
 }
